@@ -1,0 +1,1999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPUNKS — Hunt the timestamp</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Caveat+Brush&family=JetBrains+Mono:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#0a0908;
+    --paper-2:#13110f;
+    --ink:#c25a2a;          /* main copper */
+    --ink-bright:#e07b48;
+    --ink-deep:#8a3915;
+    --cream:#d6c4a8;
+    --cream-dim:#8b7d65;
+    --line:#3a2a20;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--paper);color:var(--cream);font-family:"Special Elite",ui-monospace,monospace;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+
+  /* paper noise overlay — applies to whole page */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(194,90,42,.05), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 90% 80%, rgba(194,90,42,.04), transparent 60%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.77 0 0 0 0 0.66 0 0 0 0.18 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    mix-blend-mode:overlay;opacity:.55;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:2;
+    background:
+      radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.7) 100%);
+  }
+  main, .topbar, .footer{position:relative;z-index:3}
+
+  a{color:var(--ink-bright);text-decoration:none;border-bottom:1px dashed rgba(224,123,72,.35)}
+  a:hover{color:var(--cream);border-bottom-color:var(--cream)}
+
+  /* ───── Top bar ───── */
+  .topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 32px;border-bottom:1px solid var(--line);
+  backdrop-filter:blur(2px);
+  position:sticky;top:0;z-index:100;background:var(--paper);
+}
+  .brand{display:flex;align-items:center;gap:12px;font-family:"Caveat Brush",cursive;font-size:34px;color:var(--ink);letter-spacing:.02em;line-height:1}
+  .brand small{font-family:"Special Elite";font-size:11px;color:var(--cream-dim);letter-spacing:.18em;text-transform:uppercase;line-height:1;display:block;margin-top:4px}
+  .topnav{display:flex;gap:80px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--cream-dim)};
+  .topnav a{color:var(--cream-dim);border:none}
+  .topnav a:hover{color:var(--ink-bright)}
+  .topnav a.live{color:var(--ink-bright);display:inline-flex;align-items:center;gap:7px}
+  .topnav a.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink-bright);box-shadow:0 0 10px var(--ink-bright);animation:pulse 1.6s infinite;margin-top:-2px}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .wallet-btn{
+    font-family:"Special Elite";
+    background:transparent;color:var(--ink-bright);
+    border:none;padding:10px 22px;cursor:pointer;font-size:13px;letter-spacing:.15em;text-transform:uppercase;
+    position:relative;
+  }
+  .wallet-btn::before{
+    content:"";position:absolute;inset:0;
+    border:1.5px solid var(--ink);
+    ;
+  }
+  .wallet-btn:hover{color:var(--paper);background:var(--ink-bright)}
+  .wallet-btn:hover::before{border-color:var(--ink-bright);background:var(--ink-bright)}
+  .wallet-wrap{position:relative}
+  .wallet-dropdown{
+    display:none;position:absolute;top:calc(100% + 8px);right:0;
+    background:var(--paper);border:1.5px solid var(--line);
+    min-width:200px;z-index:200;
+  }
+  .wallet-wrap.open .wallet-dropdown{display:flex;flex-direction:column}
+  .wallet-addr{
+    font-family:"JetBrains Mono";font-size:11px;color:var(--cream-dim);
+    padding:12px 16px;border-bottom:1px dashed var(--line);
+    letter-spacing:.04em;word-break:break-all;
+  }
+  .wallet-dd-item{
+    background:none;border:none;cursor:pointer;
+    font-family:"Special Elite";font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--cream-dim);padding:12px 16px;text-align:left;
+    transition:color .15s, background .15s;
+  }
+  .wallet-dd-item:hover{color:var(--ink-bright);background:rgba(194,90,42,.06)}
+  .wallet-dd-disconnect:hover{color:#e05555}
+  .lang-switch{display:flex;align-items:center;gap:6px;margin-right:16px}
+  .lang-sep{color:var(--cream-dim);font-size:11px;opacity:.5}
+  .lang-btn{background:none;border:none;cursor:pointer;font-family:"Special Elite";font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--cream-dim);padding:4px 2px;transition:color .2s}
+  .lang-btn:hover{color:var(--ink-bright)}
+  .lang-btn.active{color:var(--ink-bright)}
+
+  /* ───── Layout ───── */
+  main{max-width:1280px;margin:0 auto;padding:0 32px 80px;min-width:0}
+  .row{display:grid;gap:32px}
+
+  /* ───── Hero ───── */
+  .hero{
+    display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center;
+    padding:64px 0 48px;position:relative;
+  }
+  .eyebrow{
+    font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink);
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;
+    margin-bottom:24px;max-width:min(100%,720px);
+  }
+  .eyebrow-arm{display:flex;align-items:center;gap:14px;min-width:0}
+  .eyebrow-arm--left{justify-content:flex-end}
+  .eyebrow-arm--right{justify-content:flex-start}
+  .eyebrow-line{flex:1;height:1px;background:var(--ink);min-width:20px}
+  .eyebrow .dot{width:6px;height:6px;flex-shrink:0;background:var(--ink);transform:rotate(45deg)}
+  .eyebrow-text{text-align:center;white-space:nowrap}
+
+  h1.title{
+    font-family:"Caveat Brush",cursive;
+    font-size:clamp(80px,12vw,180px);
+    line-height:.85;color:var(--cream);letter-spacing:-.01em;
+    margin-bottom:8px;text-transform:capitalize;
+  }
+  h1.title span{color:var(--ink);display:inline-block;transform:rotate(-2deg) translateY(6px)}
+  .strap{
+    font-family:"Special Elite",serif;font-style:normal;font-size:28px;line-height:1.3;
+    color:var(--cream);max-width:520px;margin-top:56px;font-weight:400;
+  }
+  .strap b{font-style:normal;color:var(--ink-bright);font-weight:600;border-bottom:1px solid var(--ink-deep)}
+  .lede{margin-top:24px;font-size:15px;color:var(--cream-dim);max-width:480px;line-height:1.7}
+  .lede code{font-family:"JetBrains Mono";color:var(--ink-bright);font-size:13px;background:rgba(194,90,42,.08);padding:1px 6px}
+
+  .hero-cta{margin-top:36px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .btn{
+    font-family:"Special Elite";font-size:14px;letter-spacing:.16em;text-transform:uppercase;
+    padding:14px 28px;width:220px;cursor:pointer;position:relative;border:none;background:transparent;color:var(--cream);
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  .btn::before{
+    content:"";position:absolute;inset:0;border:1.5px solid var(--cream);;
+  }
+  .btn.primary{color:#ffffff;background:var(--ink)}
+  .btn.primary::before{border-color:var(--ink);background:transparent}
+  .btn.primary:hover{background:var(--ink-bright)}
+  .btn.primary:hover::before{border-color:var(--ink-bright);background:var(--ink-bright)}
+  .btn:hover{color:var(--ink-bright)}
+  .btn:hover::before{border-color:var(--ink-bright)}
+  .btn .arrow{display:inline-block;margin-left:10px;transition:transform .2s}
+  .btn:hover .arrow{transform:translateX(4px)}
+
+  /* hero illustration column */
+  .hero-art{position:relative;height:560px;width:560px;aspect-ratio:1}
+  .hero-art img.bg{
+    width:100%;height:100%;object-fit:cover;object-position:center;
+    filter:contrast(1.05) brightness(1);
+  }
+  .hero-art .frame-tag{
+    position:absolute;left:-12px;bottom:24px;
+    font-family:"Caveat Brush",cursive;font-size:26px;color:var(--ink);
+    transform:rotate(-3deg);
+  }
+  .hero-art .frame-tag::before{
+    content:"~ ";color:var(--ink-deep)
+  }
+  .hero-art .scribble{
+    position:absolute;right:-8px;top:40%;width:140px;opacity:.7;
+  }
+
+  .marginalia{
+    position:absolute;font-family:"Caveat Brush",cursive;color:var(--ink);
+    font-size:22px;letter-spacing:.02em;
+  }
+  .marginalia.top-right{top:88px;right:18%;transform:rotate(4deg);max-width:200px;text-align:center}
+  .marginalia.top-right::after{
+    content:"";display:block;width:80px;height:60px;margin:6px auto 0;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 60' stroke='%23c25a2a' stroke-width='1.5' fill='none'><path d='M70 5 Q 50 5, 40 25 T 10 50 Q 5 52, 8 55'/><path d='M8 55 L 14 50 M 8 55 L 14 58'/></svg>");
+    background-size:contain;background-repeat:no-repeat;
+  }
+
+  /* ───── Ticker strip under hero ───── */
+  .ticker{
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:18px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+    font-family:"JetBrains Mono";font-size:12px;color:var(--cream-dim);text-transform:uppercase;letter-spacing:.16em;
+  }
+  .tick{display:flex;flex-direction:column;gap:6px;padding:0 24px;border-right:1px dashed var(--line)}
+  .tick:last-child{border-right:none}
+  .tick .label{font-size:10px;color:var(--cream-dim)}
+  .tick .value{font-family:"Caveat Brush",cursive;font-size:32px;color:var(--cream);letter-spacing:.01em;line-height:1}
+  .tick .value.copper{color:var(--ink)}
+  .tick .sub{font-size:10px;color:var(--ink-bright)}
+
+  /* ───── Section header ───── */
+  .section{padding:88px 0;border-bottom:1px dashed var(--line);position:relative}
+  .section-head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:32px;margin-bottom:40px}
+  .section-num{
+    font-family:"Special Elite";font-size:12px;color:var(--ink);letter-spacing:.3em;
+    display:flex;align-items:center;gap:14px;margin-bottom:14px;
+  }
+  .section-num::before{content:"§";font-size:18px;line-height:1}
+  .section-title{font-family:"Caveat Brush",cursive;font-size:72px;line-height:.9;color:var(--cream);text-transform:capitalize;}
+  .section-title em{font-style:normal;color:var(--ink)}
+  .section-kicker{font-family:"Cormorant Garamond",serif;font-style:italic;color:var(--cream-dim);font-size:18px;max-width:420px;text-align:right;line-height:1.5}
+
+  /* ───── Batch / countdown panel ───── */
+  .batch-panel{
+    display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:stretch;
+    padding:36px;position:relative;
+  }
+  .batch-panel::before{
+    content:"";position:absolute;inset:0;border:1.5px solid var(--line);;pointer-events:none;
+  }
+  .batch-live-tag{
+    position:absolute;top:-14px;left:36px;background:var(--paper);padding:0 14px;
+    font-size:11px;letter-spacing:.32em;color:var(--ink-bright);display:flex;align-items:center;gap:8px;
+  }
+  .batch-live-tag .blink{width:8px;height:8px;background:var(--ink-bright);border-radius:50%;box-shadow:0 0 10px var(--ink-bright);animation:pulse 1.4s infinite}
+  .batch-left h3{font-family:"Cormorant Garamond";font-style:italic;font-weight:400;font-size:22px;color:var(--cream-dim);margin-bottom:12px}
+  .batch-left .timer{font-family:"Caveat Brush",cursive;font-size:96px;line-height:1;color:var(--ink);letter-spacing:.01em}
+  .batch-left .range{font-family:"JetBrains Mono";font-size:13px;color:var(--cream);margin-top:16px;letter-spacing:.02em}
+  .batch-left .range b{color:var(--ink-bright);font-weight:600}
+  .batch-left .meta{font-size:12px;color:var(--cream-dim);margin-top:10px;letter-spacing:.06em}
+
+  .batch-right{display:flex;flex-direction:column;justify-content:space-between;gap:24px;border-left:1px dashed var(--line);padding-left:40px}
+  .progress-wrap{display:flex;flex-direction:column;gap:10px}
+  .progress-wrap .pl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.2em;color:var(--cream-dim);text-transform:uppercase}
+  .progress-wrap .pcount{font-family:"Caveat Brush";font-size:42px;color:var(--cream);line-height:1}
+  .progress-wrap .pcount span{color:var(--ink)}
+  .pbar{height:10px;background:transparent;position:relative;border:1px solid var(--line)}
+  .pbar::after{
+    content:"";position:absolute;inset:0;
+    background-image:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 6px);
+    opacity:.5;
+  }
+  .pbar > i{
+    display:block;height:100%;background:var(--ink);position:relative;z-index:1;
+    background-image:repeating-linear-gradient(135deg,var(--ink-deep) 0 3px,var(--ink) 3px 6px);
+  }
+  .batches-mini{display:flex;gap:6px;flex-wrap:wrap}
+  .bchip{
+    width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono";font-size:12px;color:var(--cream-dim);
+    border:1px solid var(--line);position:relative;
+  }
+  .bchip.done{color:var(--ink-deep);border-color:var(--ink-deep)}
+  .bchip.done::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent calc(50% - .75px),var(--ink-deep) calc(50% - .75px),var(--ink-deep) calc(50% + .75px),transparent calc(50% + .75px))}
+  .bchip.live{color:var(--paper);background:var(--ink);border-color:var(--ink);box-shadow:0 0 12px rgba(224,123,72,.4)}
+  .batches-label{font-size:10px;letter-spacing:.32em;color:var(--cream-dim);text-transform:uppercase;margin-bottom:8px}
+
+  /* ───── Mint form ───── */
+  .mint-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:48px}
+  .mint-card{padding:40px;position:relative}
+  .mint-card::before{content:"";position:absolute;inset:0;border:1.5px solid var(--ink-deep);;pointer-events:none}
+  .mint-card h3{font-family:"Caveat Brush";font-size:42px;color:var(--cream);line-height:1;margin-bottom:6px}
+  .mint-card h3 span{color:var(--ink)}
+  .mint-card .sub{font-family:"Cormorant Garamond";font-style:italic;color:var(--cream-dim);font-size:16px;margin-bottom:28px}
+
+  .field{margin-bottom:24px}
+  .field .lbl{font-size:11px;letter-spacing:.28em;color:var(--ink);text-transform:uppercase;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .field .lbl em{font-style:normal;font-family:"Caveat Brush";font-size:18px;color:var(--cream-dim);letter-spacing:0;text-transform:none;transform:rotate(-2deg);display:inline-block}
+  .field input{
+    width:100%;background:transparent;border:none;border-bottom:1.5px solid var(--line);
+    padding:14px 4px;color:var(--ink-bright);font-family:"JetBrains Mono";font-size:15px;letter-spacing:.04em;
+    outline:none;transition:border-color .2s;
+  }
+  .field input::placeholder{color:var(--cream-dim);opacity:.5}
+  .field input:focus{border-bottom-color:var(--ink-bright)}
+
+  .mint-cta{display:flex;flex-direction:column;gap:14px}
+  .mint-cta .btn{padding:18px;font-size:15px;width:100%;text-align:center}
+  .mint-cta .help{font-size:12px;color:var(--cream-dim);text-align:center;margin-top:6px;line-height:1.6}
+  .mint-cta .help a{font-family:"Caveat Brush";font-size:18px;letter-spacing:.02em;color:var(--ink-bright);border:none}
+
+  /* hunt-hint card (right side of mint) */
+  .hunt-hint{
+    position:relative;padding:36px;display:flex;flex-direction:column;gap:18px;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><path d='M0 39 L 40 39' stroke='%233a2a20' stroke-width='1' stroke-dasharray='2 4'/></svg>");
+    background-position:0 4px;
+  }
+  .hunt-hint .lbl-2{font-family:"Caveat Brush";font-size:24px;color:var(--ink);transform:rotate(-1.5deg);display:inline-block}
+  .hunt-hint .terminal{
+    background:#080706;border:1px solid var(--line);padding:18px 20px;font-family:"JetBrains Mono";font-size:13px;color:var(--cream);line-height:1.7;
+    position:relative;
+  }
+  .terminal .prompt{color:var(--ink-bright)}
+  .terminal .dim{color:var(--cream-dim)}
+  .terminal .ok{color:#7ab26a}
+  .terminal .hl{color:var(--ink-bright)}
+  .terminal-bar{display:flex;gap:6px;padding-bottom:12px;border-bottom:1px dashed var(--line);margin-bottom:14px;align-items:center}
+  .terminal-bar i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .terminal-bar span{margin-left:auto;font-family:"JetBrains Mono";font-size:10px;color:var(--cream-dim);letter-spacing:.16em}
+  .ts-roll{margin-top:16px;background:#1a1208;border:1.5px solid var(--ink-bright);padding:20px 20px 16px;display:flex;flex-direction:column;gap:12px}
+  .ts-roll-label{font-family:"JetBrains Mono";font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-bright);opacity:.7}
+  .ts-roll-row{display:flex;align-items:center;gap:10px}
+  .ts-roll-value{font-family:"JetBrains Mono";font-size:26px;color:var(--ink-bright);flex:1;letter-spacing:.06em;min-height:32px;font-weight:bold}
+  .ts-roll-value.empty{color:var(--cream-dim);font-size:14px;font-weight:normal}
+  .ts-roll-btn{background:var(--ink-bright);border:none;color:var(--paper);font-family:"Special Elite";font-size:13px;letter-spacing:.12em;padding:10px 18px;cursor:pointer;text-transform:uppercase;white-space:nowrap;transition:opacity .2s;display:flex;align-items:center;gap:7px}
+  .ts-roll-btn svg{width:18px;height:18px;flex-shrink:0}
+  .ts-roll-btn:hover{opacity:.85}
+  .ts-roll-copy{background:none;border:1.5px solid var(--ink-bright);color:var(--ink-bright);font-family:"JetBrains Mono";font-size:11px;letter-spacing:.12em;padding:10px 16px;cursor:pointer;text-transform:uppercase;white-space:nowrap;transition:all .2s;opacity:0;pointer-events:none}
+  .ts-roll-copy.visible{opacity:1;pointer-events:auto}
+  .ts-roll-copy:hover{background:var(--ink-bright);color:var(--paper)}
+  .ts-roll-hint{font-family:"JetBrains Mono";font-size:11px;color:var(--cream-dim);letter-spacing:.04em}
+
+  .arrow-curl{position:absolute;left:-110px;top:30%;width:120px;opacity:.85}
+
+  /* ───── How it works ───── */
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:24px}
+  .step{position:relative;padding:24px 18px 28px;display:flex;flex-direction:column;gap:12px}
+  .step::before{content:"";position:absolute;inset:0;border:1.5px solid var(--line);pointer-events:none}
+  .step .n{
+    font-family:"Caveat Brush";font-size:64px;line-height:1;color:var(--ink);
+    transform:rotate(-3deg);margin-left:-4px;
+  }
+  .step h4{font-family:"Cormorant Garamond";font-style:italic;font-size:22px;color:var(--cream);font-weight:400;line-height:1.2}
+  .step p{font-size:13px;color:var(--cream-dim);line-height:1.7}
+  .step code{font-family:"JetBrains Mono";color:var(--ink-bright);font-size:12px;background:rgba(194,90,42,.08);padding:1px 5px;letter-spacing:.02em}
+  .step:nth-child(2n){transform:translateY(20px)}
+  .step:nth-child(3n){transform:translateY(-12px)}
+
+  .install-note{
+    margin-top:48px;padding:36px;position:relative;display:grid;grid-template-columns:1fr 1.5fr;gap:40px;align-items:start;
+  }
+  .install-note::before{content:"";position:absolute;inset:0;border:1.5px solid var(--line);;pointer-events:none}
+  .install-note h4{font-family:"Caveat Brush";font-size:42px;color:var(--cream);line-height:1;margin-bottom:12px}
+  .install-note h4 em{font-style:normal;color:var(--ink)}
+  .install-note p{font-size:14px;color:var(--cream-dim);line-height:1.7;max-width:340px}
+  .install-steps{display:flex;flex-direction:column;gap:16px}
+  .install-step{font-family:"JetBrains Mono";font-size:13px}
+  .install-step .ix{font-family:"Special Elite";font-size:11px;color:var(--ink);letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px}
+  .install-step pre{
+    background:#080706;border:1px solid var(--line);padding:12px 16px;color:var(--cream);
+    overflow-x:auto;white-space:pre;
+  }
+  .install-step pre .cmd{color:var(--ink-bright)}
+  .install-step pre .arg{color:var(--cream)}
+  .install-step a:hover pre{border-color:var(--ink-bright);color:var(--ink-bright)}
+  .install-step a:hover pre .cmd{color:var(--cream)}
+  .install-step a:hover pre .arg{color:var(--ink-bright)}
+  .pre-wrap{position:relative}
+  .copy-btn{
+    position:absolute;top:8px;right:8px;
+    background:none;border:1px solid var(--line);
+    color:var(--cream-dim);font-family:"JetBrains Mono";font-size:10px;
+    letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;cursor:pointer;
+    transition:all .2s;
+  }
+  .copy-btn:hover{border-color:var(--ink-bright);color:var(--ink-bright)}
+  .copy-btn.copied{border-color:var(--ink-bright);color:var(--ink-bright)}
+  .skill-view-btn{
+    display:inline-block;margin-top:10px;
+    font-family:"JetBrains Mono";font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-bright);border:1px solid var(--ink-deep);padding:6px 14px;
+    text-decoration:none;transition:all .2s;
+  }
+  .skill-view-btn:hover{background:var(--ink-bright);color:var(--paper);border-color:var(--ink-bright)}
+
+  /* ───── Live feed ───── */
+  .live-feed{
+    display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:start;
+  }
+  .feed-list{display:flex;flex-direction:column;gap:0}
+  .feed-row{
+    display:grid;grid-template-columns:auto 1fr auto auto;gap:24px;align-items:center;
+    padding:18px 8px;border-bottom:1px dashed var(--line);
+  }
+  .feed-row .punk-mini{
+    width:48px;height:48px;background:#222;image-rendering:pixelated;
+    object-fit:cover;
+    filter:contrast(1.1) sepia(.2);
+    border:1px solid var(--line);
+  }
+  .feed-row .who{font-family:"JetBrains Mono";font-size:13px;color:var(--cream)}
+  .feed-row .who b{color:var(--ink-bright);font-weight:600}
+  .feed-row .id{font-family:"Caveat Brush";font-size:30px;color:var(--ink);line-height:1}
+  .feed-row .when{font-size:11px;color:var(--cream-dim);letter-spacing:.16em;text-transform:uppercase}
+  .feed-row:first-child .when{color:var(--ink-bright)}
+
+  .feed-art{position:relative;padding-top:24px}
+  .feed-art img{width:100%;object-fit:cover;filter:contrast(1.05)}
+  .feed-caption{font-family:"Caveat Brush";font-size:24px;color:var(--ink);transform:rotate(-2deg);margin-top:14px;text-align:center}
+
+  /* ───── Gallery ───── */
+  .gallery-grid{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;
+    width:100%;min-width:0;
+  }
+  .gcard{
+    position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    padding:10px;cursor:pointer;min-width:0;overflow:hidden;
+  }
+  .gcard::before{content:"";position:absolute;inset:0;border:1.5px solid var(--line);;pointer-events:none;transition:border-color .2s}
+  .gcard:hover::before{border-color:var(--ink)}
+  .gcard img{
+    width:100%;max-width:100%;height:auto;min-height:0;flex:1;object-fit:contain;image-rendering:pixelated;
+    filter:sepia(.4) hue-rotate(-12deg) saturate(1.4) brightness(.9) contrast(1.15);
+  }
+  .gcard:hover img{filter:none}
+  .gcard .gid{
+    font-family:"JetBrains Mono";font-size:11px;color:var(--cream-dim);letter-spacing:.14em;
+    border-top:1px dashed var(--line);width:100%;text-align:center;padding-top:6px;margin-top:6px;
+  }
+  .gallery-meta{
+    display:flex;justify-content:space-between;align-items:center;margin-top:28px;padding-top:18px;border-top:1px dashed var(--line);
+    font-family:"JetBrains Mono";font-size:12px;color:var(--cream-dim);letter-spacing:.16em;text-transform:uppercase;
+  }
+  .gallery-meta b{color:var(--cream);font-weight:600}
+
+  /* ───── FAQ ───── */
+  .faq-grid{display:flex;gap:0 64px;align-items:flex-start}
+  .faq-col{flex:1;min-width:0;display:flex;flex-direction:column}
+  .qa{padding:24px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+  .qa .q{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;font-family:"Cormorant Garamond";font-style:italic;font-size:24px;color:var(--cream);line-height:1.3}
+  .qa .q::after{content:"+";font-family:"Caveat Brush";font-style:normal;font-size:36px;color:var(--ink);line-height:.7;transition:transform .2s}
+  .qa.open .q::after{content:"–"}
+  .qa .a{font-size:14px;color:var(--cream-dim);line-height:1.7;margin-top:14px;max-width:90%;display:none}
+  .qa.open .a{display:block}
+
+  /* ───── Footer ───── */
+  .footer{
+    border-top:1px solid var(--line);margin-top:48px;padding:64px 32px 48px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:24px;position:relative;z-index:3;
+  }
+  .footer .sigil{width:80px;height:80px;opacity:.7}
+  .footer .tagline{font-family:"Caveat Brush";font-size:56px;color:var(--ink);line-height:.9}
+  .footer .tagline em{font-style:normal;color:var(--cream);font-size:42px}
+  .footer .links{display:flex;gap:24px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--cream-dim);flex-wrap:wrap;justify-content:center}
+  .footer .links a{color:var(--cream-dim);border:none}
+  .footer .links a:hover{color:var(--ink-bright)}
+  .footer .copy{font-size:11px;color:var(--cream-dim);letter-spacing:.16em}
+
+  /* ───── Mint success modal ───── */
+  .mint-modal-overlay{
+    position:fixed;inset:0;z-index:1000;
+    background:rgba(10,8,6,.92);
+    display:flex;align-items:center;justify-content:center;
+    animation:fadeIn .25s ease;
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .mint-modal{
+    background:var(--paper);border:1.5px solid var(--line);
+    max-width:480px;width:calc(100% - 48px);
+    padding:48px 40px 40px;
+    position:relative;
+    font-family:'JetBrains Mono';
+    animation:slideUp .3s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .mint-modal-close{
+    position:absolute;top:16px;right:20px;
+    background:none;border:none;cursor:pointer;
+    font-size:20px;color:var(--cream-dim);line-height:1;
+  }
+  .mint-modal-close:hover{color:var(--ink-bright)}
+  .mint-modal-title{
+    font-family:'Caveat Brush';font-size:42px;color:var(--ink-bright);
+    line-height:1;margin-bottom:8px;
+  }
+  .mint-modal-img{
+    display:block;width:160px;height:160px;margin:16px auto 20px;
+    image-rendering:pixelated;border:1.5px solid var(--ink-deep);
+    background:var(--paper-2);
+  }
+  .mint-modal-img.loading{opacity:.4}
+  .mint-modal-punk{font-size:13px;color:var(--cream-dim);margin-bottom:24px;letter-spacing:.08em}
+  .mint-modal-share{
+    display:block;width:100%;
+    background:var(--ink-bright);color:var(--paper);
+    border:none;cursor:pointer;
+    font-family:'Special Elite';font-size:15px;letter-spacing:.15em;text-transform:uppercase;
+    padding:16px;text-align:center;text-decoration:none;
+    margin-bottom:16px;
+    transition:opacity .2s;
+  }
+  .mint-modal-share:hover{opacity:.85}
+  .mint-modal-etherscan{
+    display:block;text-align:center;
+    font-size:12px;color:var(--cream-dim);letter-spacing:.1em;
+    text-transform:uppercase;
+  }
+  .mint-modal-etherscan:hover{color:var(--ink-bright)}
+
+  /* helpers */
+  .scribble-divider{
+    height:32px;margin:24px auto;width:200px;opacity:.6;
+    display:block;
+  }
+
+  /* responsive */
+  @media (max-width:1100px){
+    .hero{grid-template-columns:1fr;}
+    .hero-art{height:380px}
+    .marginalia.top-right{display:none}
+    .ticker{grid-template-columns:repeat(2,1fr)}
+    .tick{border-right:none;border-bottom:1px dashed var(--line);padding:14px 24px}
+    .mint-grid{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr 1fr}
+    .step:nth-child(n){transform:none}
+    .gallery-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .faq-grid{flex-direction:column;gap:0}
+    .faq-col{display:contents}
+    .faq-col-left .qa:nth-child(1){order:1}
+    .faq-col-left .qa:nth-child(2){order:3}
+    .faq-col-left .qa:nth-child(3){order:5}
+    .faq-col-left .qa:nth-child(4){order:7}
+    .faq-col-right .qa:nth-child(1){order:2}
+    .faq-col-right .qa:nth-child(2){order:4}
+    .faq-col-right .qa:nth-child(3){order:6}
+    .faq-col-right .qa:nth-child(4){order:8}
+    .live-feed{grid-template-columns:1fr}
+    .batch-panel{grid-template-columns:1fr}
+    .batch-right{border-left:none;padding-left:0;border-top:1px dashed var(--line);padding-top:24px}
+  }
+  @media (max-width:600px){
+    /* topbar */
+    .topbar{padding:6px 16px}
+    .topnav{display:none}
+    .brand{font-size:26px;gap:8px}
+    .wallet-btn{padding:8px 14px;font-size:11px}
+    .lang-switch{margin-right:8px}
+
+    /* main layout */
+    main{padding:0 16px 60px}
+
+    /* hero */
+    .hero{padding:32px 0 24px;gap:24px}
+    h1.title{font-size:clamp(64px,18vw,100px)}
+    .strap{font-size:20px;margin-top:28px}
+    .lede{font-size:14px}
+    .hero-art{width:100%;height:auto;aspect-ratio:1;max-width:360px;margin:0 auto}
+    .hero-cta{flex-direction:column;gap:10px}
+    .btn{width:100%}
+    .marginalia{display:none}
+
+    /* ticker */
+    .ticker{grid-template-columns:1fr}
+    .tick{border-right:none;border-bottom:1px dashed var(--line);padding:12px 0}
+    .tick:last-child{border-bottom:none}
+    .tick .value{font-size:26px}
+
+    /* sections */
+    .section{padding:48px 0}
+    .section-head{grid-template-columns:1fr;gap:16px}
+    .section-title{font-size:52px}
+    .section-kicker{text-align:left;font-size:16px}
+    .section-num{font-size:11px}
+
+    /* batch panel */
+    .batch-panel{padding:20px 16px;gap:24px}
+    .batch-left .timer{font-size:64px}
+    .batch-left h3{font-size:17px}
+    .batch-left .range{font-size:11px;word-break:break-all}
+    .batch-right{padding-top:20px}
+    .progress-wrap .pcount{font-size:32px}
+    .batches-mini{gap:4px}
+    .bchip{width:30px;height:30px;font-size:11px}
+
+    /* mint form */
+    .mint-card{padding:24px 16px}
+    .mint-card h3{font-size:32px}
+    .field input{font-size:13px}
+
+    /* terminal / ts-roll */
+    .hunt-hint{padding:20px 14px}
+    .terminal{padding:14px 12px;font-size:12px}
+    .ts-roll{padding:14px}
+    .ts-roll-value{font-size:20px}
+    .ts-roll-btn{padding:8px 12px;font-size:12px}
+    .ts-roll-copy{padding:8px 10px;font-size:11px}
+
+    /* steps */
+    .steps{grid-template-columns:1fr}
+    .step:nth-child(n){transform:none}
+    .install-note{grid-template-columns:1fr;padding:20px 16px;gap:20px}
+    .install-note h4{font-size:32px}
+    .install-step pre{font-size:11px;padding:10px 12px;overflow-x:auto}
+
+    /* live feed */
+    .feed-row{grid-template-columns:auto 1fr;gap:12px}
+    .feed-row .id,.feed-row .when{display:none}
+    .feed-art{display:none}
+
+    /* gallery */
+    .gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .gallery-meta{flex-direction:column;gap:8px;align-items:flex-start}
+
+    /* faq */
+    .qa .q{font-size:18px}
+
+    /* footer */
+    .footer{padding:40px 16px 32px}
+    .footer .tagline{font-size:40px}
+    .footer .tagline em{font-size:30px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ───── SVG defs: rough hand-drawn filter ───── -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="3"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.4"/>
+    </filter>
+    <filter id="rough-strong" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="4"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- ─────────────────────── TOP BAR ─────────────────────── -->
+<header class="topbar">
+  <div class="brand">
+    <div>
+      claude punks
+    </div>
+  </div>
+  <nav class="topnav">
+    <a href="#mint" class="live">mint</a>
+    <a href="#hunt">how to hunt</a>
+    <a href="#feed">feed</a>
+    <a href="#gallery">gallery</a>
+    <a href="#faq">faq</a>
+  </nav>
+  <div class="lang-switch">
+    <button class="lang-btn active" data-lang="en">EN</button>
+    <span class="lang-sep">|</span>
+    <button class="lang-btn" data-lang="zh">中文</button>
+  </div>
+  <div class="wallet-wrap" id="wallet-wrap">
+    <button class="wallet-btn" id="wallet-btn">connect wallet</button>
+    <div class="wallet-dropdown" id="wallet-dropdown">
+      <div class="wallet-addr" id="wallet-addr-full"></div>
+      <button class="wallet-dd-item" id="wallet-switch">switch account</button>
+      <button class="wallet-dd-item wallet-dd-disconnect" id="wallet-disconnect">disconnect</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ─────────────────────── HERO ─────────────────────── -->
+  <section class="hero">
+    <div>
+      <div class="eyebrow">
+        <div class="eyebrow-arm eyebrow-arm--left">
+          <span class="eyebrow-line" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+        </div>
+        <span class="eyebrow-text">Ethereum Mainnet · Chain ID: 1</span>
+        <div class="eyebrow-arm eyebrow-arm--right">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="eyebrow-line" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <h1 class="title">hunt the<br><span>timestamp</span></h1>
+
+      <p class="strap">
+        Total 86400 Timestamps<br>
+        <b><em>Only</em> 9999 punks</b><br>
+        Find a second nobody else has — claim it on-chain.
+      </p>
+
+      <p class="lede">
+        A batch opens. Ten thousand seconds tick past in a blur. Somewhere in there, exactly <code>1111</code> moments are blessed. Guess one before the next hunter does, sign with your wallet, and a punk is yours.
+      </p>
+
+      <div class="hero-cta">
+        <a class="btn primary" href="#mint">GO HUNTING</a>
+        <a class="btn" href="#hunt">READ THE RULES</a>
+      </div>
+    </div>
+
+    <div class="hero-art">
+      <img class="bg" src="images/hero1.png" alt="">
+
+      <div class="marginalia top-right">
+    
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────── TICKER ─────────────────────── -->
+  <div class="ticker">
+    <div class="tick">
+      <span class="label">minted</span>
+      <span class="value"><span class="copper">0</span> / 1,111</span>
+      <span class="sub">—</span>
+    </div>
+    <div class="tick">
+      <span class="label">batch · live</span>
+      <span class="value">— of 9</span>
+      <span class="sub">not started</span>
+    </div>
+    <div class="tick">
+      <span class="label">mint price</span>
+      <span class="value copper">0.001111</span>
+      <span class="sub">ETH · mainnet</span>
+    </div>
+  </div>
+
+  <!-- ─────────────────────── BATCH / COUNTDOWN ─────────────────────── -->
+  <section class="section" id="mint">
+    <div class="section-head">
+      <div>
+        <div class="section-num">01 · The window is open</div>
+        <h2 class="section-title">batch <em>one</em></h2>
+      </div>
+      <p class="section-kicker">Every batch is a different stretch of unix time. Inside it, somewhere, the punks are hiding.</p>
+    </div>
+
+    <div class="batch-panel">
+      <span class="batch-live-tag">MINTED OUT</span>
+
+      <div class="batch-left">
+        <h3>All 9,999 Claude Punks have been claimed.</h3>
+        <div class="timer" id="timer">SOLD OUT</div>
+        <div class="range"></div>
+        <div class="meta"></div>
+      </div>
+
+      <div class="batch-right">
+        <div class="progress-wrap">
+          <div class="pl"><span>this batch</span><span>0 / 1,111</span></div>
+          <div class="pcount">0 <span>found</span></div>
+          <div class="pbar"><i style="width:0%"></i></div>
+        </div>
+
+        <div>
+          <div class="batches-label">all batches</div>
+          <div class="batches-mini">
+            <div class="bchip">1</div>
+            <div class="bchip">2</div>
+            <div class="bchip">3</div>
+            <div class="bchip">4</div>
+            <div class="bchip">5</div>
+            <div class="bchip">6</div>
+            <div class="bchip">7</div>
+            <div class="bchip">8</div>
+            <div class="bchip">9</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────── MINT FORM ─────────────────────── -->
+    <div class="mint-grid" style="margin-top:64px">
+      <div class="mint-card">
+        <h3>Got a <span>MintCode?</span></h3>
+        <p class="sub">— Paste the proof the hunter terminal handed you. We'll sign it and send the transaction.</p>
+
+        <div class="field">
+          <div class="lbl">
+            <span>your wallet</span>
+          </div>
+          <input type="text" value="" placeholder="connect wallet first" readonly>
+        </div>
+
+        <div class="field">
+          <div class="lbl">
+            <span>mintCode · 0x + 64 hex</span>
+            <em>paste here ↘</em>
+          </div>
+          <input type="text" placeholder="0x4f8a3b1e09c2d7f4a6b8e1c5d9a2f7e0…">
+        </div>
+
+        <div class="mint-cta">
+          <button class="btn primary">mint this punk <span class="arrow">→</span></button>
+          <div class="help">
+            No code yet? <a href="#hunt">run the hunter ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="hunt-hint">
+        <span class="lbl-2">~ What you should be seeing in your terminal:</span>
+        <div class="terminal">
+          <div class="terminal-bar">
+            <i></i><i></i><i></i>
+            <span>cpunks-mint · claude code</span>
+          </div>
+<span class="prompt">›</span> /cpunks-mint
+<span class="dim">  hunting batch 1 · range 1498176000–1498185999</span>
+<span class="prompt">?</span> guess a timestamp: <span class="hl">1498176003</span>
+<span class="dim">  …probing the oracle</span>
+<span class="ok">  ✓ HIT — your mintCode:</span>
+<span class="hl">  0x4f8a3b1e09c2d7f4a6b8e1c5d9a2f7e0…</span>
+<span class="dim">  copy it. paste it on the site.</span>
+<span class="dim">  one shot — first on-chain wins.</span>
+        </div>
+
+        <div class="ts-roll" id="ts-roll">
+          <div class="ts-roll-label">↓ need a timestamp to try?</div>
+          <div class="ts-roll-row">
+            <span class="ts-roll-value empty" id="ts-roll-value">— press roll</span>
+            <button class="ts-roll-btn" id="ts-roll-btn"><svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- top face -->
+              <polygon points="9,1 17,5 9,9 1,5" fill="#fff" stroke="#0a0908" stroke-width="1"/>
+              <!-- right face -->
+              <polygon points="17,5 17,13 9,17 9,9" fill="#d4d4d4" stroke="#0a0908" stroke-width="1"/>
+              <!-- left face -->
+              <polygon points="1,5 9,9 9,17 1,13" fill="#ebebeb" stroke="#0a0908" stroke-width="1"/>
+              <!-- top face dots -->
+              <rect x="7.5" y="3.5" width="1.5" height="1.5" fill="#0a0908"/>
+              <rect x="10" y="5" width="1.5" height="1.5" fill="#0a0908"/>
+              <rect x="5.5" y="5" width="1.5" height="1.5" fill="#0a0908"/>
+              <!-- right face dots -->
+              <rect x="12" y="7" width="1.5" height="1.5" fill="#0a0908"/>
+              <rect x="14" y="10" width="1.5" height="1.5" fill="#0a0908"/>
+              <!-- left face dots -->
+              <rect x="3" y="8" width="1.5" height="1.5" fill="#0a0908"/>
+              <rect x="5" y="11" width="1.5" height="1.5" fill="#0a0908"/>
+              <rect x="3" y="11.5" width="1.5" height="1.5" fill="#0a0908"/>
+            </svg>roll</button>
+            <button class="ts-roll-copy" id="ts-roll-copy">copy</button>
+          </div>
+          <div class="ts-roll-hint" id="ts-roll-hint">random timestamp from the active batch range</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────── HOW IT WORKS ─────────────────────── -->
+  <section class="section" id="hunt">
+    <div class="section-head">
+      <div>
+        <div class="section-num">02 · The rules of the hunt</div>
+        <h2 class="section-title">five <em>steps,</em><br>one shot.</h2>
+      </div>
+      <p class="section-kicker">No allowlist. No bots that matter. Just terminals, timestamps, and whoever moves first.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <span class="n">1.</span>
+        <h4>A batch opens</h4>
+        <p>9 batches. Batch 1 is open until all 1,111 punks are claimed. Batches 2–9 last 30 minutes each, with 10-minute gaps between them.</p>
+      </div>
+      <div class="step">
+        <span class="n">2.</span>
+        <h4>10,000 seconds, 1,111 winners</h4>
+        <p>Every batch covers a 10,000-second slice of unix time. Exactly 1,111 of those seconds are valid — chosen deterministically, kept secret.</p>
+      </div>
+      <div class="step">
+        <span class="n">3.</span>
+        <h4>Hunt with the terminal</h4>
+        <p>Install the <code>/cpunks-mint</code> skill for Claude Code. Type a timestamp from the active range. Hit means a punk is yours to claim.</p>
+      </div>
+      <div class="step">
+        <span class="n">4.</span>
+        <h4>Paste &amp; sign</h4>
+        <p>The terminal hands you a <code>mintCode</code>. Drop it here, connect a wallet, sign. The contract verifies and mints. <b>0.001111 ETH</b>.</p>
+      </div>
+      <div class="step">
+        <span class="n">5.</span>
+        <h4>First on-chain wins</h4>
+        <p>Two hunters can find the same second. The mintCode is one-shot — whoever's transaction confirms first claims the punk.</p>
+      </div>
+    </div>
+
+    <div class="install-note">
+      <div>
+        <h4>Install the <em>skill.</em></h4>
+        <p>Claude Code is Anthropic's free CLI. The skill is a few hundred bytes of markdown that teaches it the hunt protocol.</p>
+      </div>
+      <div class="install-steps">
+        <div class="install-step">
+          <div class="ix">01 · pull the cpunks skill</div>
+          <div class="pre-wrap">
+            <a href="https://unixpunks.xyz/skill.md" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border:none"><pre><span class="cmd">$</span> curl -o ~/.claude/skills/cpunks-mint/SKILL.md \
+    unixpunks.xyz/<span class="arg">skill.md</span></pre></a>
+            <button class="copy-btn" data-copy="curl -o ~/.claude/skills/cpunks-mint/SKILL.md unixpunks.xyz/skill.md">copy</button>
+          </div>
+        </div>
+        <div class="install-step">
+          <div class="ix">02 · run the hunter</div>
+          <div class="pre-wrap">
+            <pre><span class="cmd">$</span> claude
+<span class="cmd">›</span> /cpunks-mint</pre>
+            <button class="copy-btn" data-copy="claude">copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────── LIVE FEED ─────────────────────── -->
+  <section class="section" id="feed">
+    <div class="section-head">
+      <div>
+        <div class="section-num">03 · Recent mints</div>
+        <h2 class="section-title">who <em>found</em><br>what, when.</h2>
+      </div>
+      <p class="section-kicker">Every successful mint, signed and on-chain, scrolling past in real time.</p>
+    </div>
+
+    <div class="live-feed">
+      <div class="feed-list">
+        <div class="feed-empty" style="color:var(--cream-dim);font-family:'JetBrains Mono';font-size:13px;padding:24px 0;">waiting for the first hunter…</div>
+      </div>
+
+      <div class="feed-art">
+        <img src="images/hero2.png" alt="hooded hunter">
+        <div class="feed-caption">— Catch Your One-of-One</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────── GALLERY ─────────────────────── -->
+  <section class="section" id="gallery">
+    <div class="section-head">
+      <div>
+        <div class="section-num">04 · What you're hunting</div>
+        <h2 class="section-title">ten <em>thousand</em><br>faces.</h2>
+      </div>
+      <p class="section-kicker">Twenty from the catalog. each punk — drawn by hand, attributed by oracle.</p>
+    </div>
+
+    <div class="gallery-grid">
+      <div class="gcard"><img src="images/punk_8.png" alt="" loading="lazy"><div class="gid">#0008</div></div>
+      <div class="gcard"><img src="images/punk_24.png" alt="" loading="lazy"><div class="gid">#0024</div></div>
+      <div class="gcard"><img src="images/punk_28.png" alt="" loading="lazy"><div class="gid">#0028</div></div>
+      <div class="gcard"><img src="images/punk_42.png" alt="" loading="lazy"><div class="gid">#0042</div></div>
+      <div class="gcard"><img src="images/punk_100.png" alt="" loading="lazy"><div class="gid">#0100</div></div>
+      <div class="gcard"><img src="images/punk_126.png" alt="" loading="lazy"><div class="gid">#0126</div></div>
+      <div class="gcard"><img src="images/punk_418.png" alt="" loading="lazy"><div class="gid">#0418</div></div>
+      <div class="gcard"><img src="images/punk_500.png" alt="" loading="lazy"><div class="gid">#0500</div></div>
+      <div class="gcard"><img src="images/punk_601.png" alt="" loading="lazy"><div class="gid">#0601</div></div>
+      <div class="gcard"><img src="images/punk_777.png" alt="" loading="lazy"><div class="gid">#0777</div></div>
+      <div class="gcard"><img src="images/punk_909.png" alt="" loading="lazy"><div class="gid">#0909</div></div>
+      <div class="gcard"><img src="images/punk_1589.png" alt="" loading="lazy"><div class="gid">#1589</div></div>
+      <div class="gcard"><img src="images/punk_1636.png" alt="" loading="lazy"><div class="gid">#1636</div></div>
+      <div class="gcard"><img src="images/punk_1637.png" alt="" loading="lazy"><div class="gid">#1637</div></div>
+      <div class="gcard"><img src="images/punk_2048.png" alt="" loading="lazy"><div class="gid">#2048</div></div>
+      <div class="gcard"><img src="images/punk_3141.png" alt="" loading="lazy"><div class="gid">#3141</div></div>
+      <div class="gcard"><img src="images/punk_4242.png" alt="" loading="lazy"><div class="gid">#4242</div></div>
+      <div class="gcard"><img src="images/punk_5555.png" alt="" loading="lazy"><div class="gid">#5555</div></div>
+      <div class="gcard"><img src="images/punk_7777.png" alt="" loading="lazy"><div class="gid">#7777</div></div>
+      <div class="gcard"><img src="images/punk_9248.png" alt="" loading="lazy"><div class="gid">#9248</div></div>
+    </div>
+
+    
+  </section>
+
+  <!-- ─────────────────────── FAQ ─────────────────────── -->
+  <section class="section" id="faq">
+    <div class="section-head">
+      <div>
+        <div class="section-num">05 · The questions you'll ask anyway</div>
+        <h2 class="section-title">what you <em>want</em><br>to know.</h2>
+      </div>
+      <p class="section-kicker">Honest answers. Click to unfold.</p>
+    </div>
+
+    <div class="faq-grid">
+      <div class="faq-col faq-col-left">
+        <div class="qa open">
+          <div class="q">Do I need to know how to code?<span></span></div>
+          <div class="a">No. Claude Code is an AI assistant — it guides you through everything. You install one CLI, install one skill, run one command. Then you just type timestamps and watch what happens.</div>
+        </div>
+        <div class="qa">
+          <div class="q">What wallets work?<span></span></div>
+          <div class="a">Any EIP-1193 browser wallet — MetaMask, Rabby, Coinbase Wallet, Frame. Connect before clicking Mint. The site will switch you to Ethereum automatically.</div>
+        </div>
+        <div class="qa">
+          <div class="q">How much does minting cost?<span></span></div>
+          <div class="a">0.001111 ETH per punk, plus Ethereum gas (negligible). The price is hard-coded in the contract and cannot be changed.</div>
+        </div>
+        <div class="qa">
+          <div class="q">Is the contract verified?<span></span></div>
+          <div class="a">Yes. The contract is on Ethereum at <code style="font-family:'JetBrains Mono';color:#e07b48">0x9E46…f93</code>. The signer address and all on-chain logic are public. Inspect it on Etherscan via the footer link.</div>
+        </div>
+      </div>
+      <div class="faq-col faq-col-right">
+        <div class="qa">
+          <div class="q">How do I know which timestamps to try?<span></span></div>
+          <div class="a">The active batch's epoch range is shown on this page (e.g. 1,498,176,000 – 1,498,185,999). Any integer in that range is a valid guess. 1,111 out of 10,000 are winners — the rest return "miss". Keep trying.</div>
+        </div>
+        <div class="qa">
+          <div class="q">Two of us find the same second — then what?<span></span></div>
+          <div class="a">You each receive a different mintCode. Both are valid signatures, but the contract enforces single-use. Whoever's transaction confirms on-chain first claims the punk. The second tx reverts.</div>
+        </div>
+        <div class="qa">
+          <div class="q">Can I claim more than one?<span></span></div>
+          <div class="a">Yes — up to 10 per wallet. Each mint needs its own valid mintCode, which means you have to find a fresh winning timestamp every time.</div>
+        </div>
+        <div class="qa">
+          <div class="q">What happens after batch 9?<span></span></div>
+          <div class="a">The mint closes. Any unclaimed timestamps stay unclaimed forever. Total supply ends wherever the hunters left it — could be 1,111, could be less.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ─────────────────────── FOOTER ─────────────────────── -->
+<footer class="footer">
+  <div class="tagline">
+    Every second <em>has a face.</em>
+  </div>
+  <div class="links">
+    <a href="https://etherscan.io/address/0x9E464d954E07abeD84081F399feE729FF99f8f93#code" id="footer-contract-link" target="_blank" rel="noopener noreferrer">contract · etherscan</a>
+    <span style="color:#3a2a20">·</span>
+    <a href="https://unixpunks.xyz/skill.md" target="_blank" rel="noopener noreferrer">skill</a>
+    <span style="color:#3a2a20">·</span>
+    <a href="https://x.com/ClaudePunks" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+    <span style="color:#3a2a20">·</span>
+  </div>
+  <div class="copy">CPUNKS · Ethereum Mainnet</div>
+</footer>
+
+<script type="module">
+  import { ethers } from './vendor/ethers-6.13.5.min.js';
+
+  // ── Config ──────────────────────────────────────────────────────────────────
+  const API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+    ? 'http://localhost:3000'
+    : '/api';
+  const CONTRACT = '0x9E464d954E07abeD84081F399feE729FF99f8f93'; // ← change here when deploying to mainnet
+
+  // ── Tweet text ──────────────────────────────────────────────────────────────
+  // TODO: replace placeholder with final copy
+  const TWEET_TEXT_EN = (tokenId) => `Minted @ClaudePunks${tokenId !== null ? ` #${tokenId}` : ''}.
+
+Hunted the timestamp.
+Got the hash.
+Now I own a piece of Jun 23 2017
+
+unixpunks.xyz - Catch one too`;
+  const TWEET_TEXT_ZH = (tokenId) => `铸造了 @ClaudePunks${tokenId !== null ? ` #${tokenId}` : ''}。
+
+猎取了时间戳。
+获得了哈希。
+现在我拥有了 2017年6月23日 的一个瞬间
+
+unixpunks.xyz - 也来捕捉一个`;
+  const CHAIN_ID = 1n;
+  const ETHERSCAN = 'https://etherscan.io';
+  const MINTED_TOPIC = '0xc263b302aec62d29105026245f19e16f8e0137066ccd4a8bd941f716bd4096bb';
+  const PUBLIC_RPC = 'https://ethereum-rpc.publicnode.com';
+  const ABI = [
+    'function mint(bytes32 mintCode, bytes signature) payable',
+    'function totalMinted() view returns (uint256)',
+    'function maxSupply() view returns (uint256)',
+    'event Minted(address indexed minter, uint256 indexed tokenId, bytes32 indexed mintCodeHash)',
+    'error MintCodeAlreadyUsed()',
+    'error InvalidSignature()',
+    'error WrongPrice()',
+    'error SoldOut()',
+    'error MaxPerWalletReached()',
+  ];
+
+  const readProvider = new ethers.JsonRpcProvider(PUBLIC_RPC);
+  const readContract = new ethers.Contract(CONTRACT, ABI, readProvider);
+
+  function isMainnet(chainId){
+    try { return BigInt(chainId) === CHAIN_ID; } catch { return false; }
+  }
+
+  // ── i18n ─────────────────────────────────────────────────────────────────────
+  const i18n = {
+    en: {
+      eyebrow:'Ethereum Mainnet · Chain ID: 1',
+      h1:'hunt the',h1_span:'timestamp',
+      strap_line1:'Total 86400 Timestamps',strap_line2:'Only 9999 punks',
+      strap_line3:'Find a second nobody else has — claim it on-chain.',
+      lede:'A batch opens. Ten thousand seconds tick past in a blur. Somewhere in there, exactly <code>1111</code> moments are blessed. Guess one before the next hunter does, sign with your wallet, and a punk is yours.',
+      cta_hunt:'GO HUNTING',cta_rules:'READ THE RULES',
+      ticker_minted:'minted',ticker_batch:'batch · live',ticker_price:'mint price',
+      ticker_not_started:'not started',ticker_eth_mainnet:'ETH · mainnet',
+      sec01_num:'01 · The window is open',sec01_title:'batch',sec01_title_em:'one',
+      sec01_kicker:'Every batch is a different stretch of unix time. Inside it, somewhere, the punks are hiding.',
+      batch_not_started:'not started',batch_h3:'Time remaining in this hunt',batch_h3_next:'Next batch opens in',batch_h3_soon:'Mint will be open soon',batch_minted_out:'MINTED OUT',batch_minted_out_sub:'All 9,999 Claude Punks have been claimed.',
+      batch_open_until:'open until sold out',batch_upcoming:'upcoming',batch_incoming:'batch incoming',batch_mint_soon:'Mint will be open soon',batch_sold_out:'SOLD OUT',
+      batch_range_label:'Epoch range',
+      batch_meta:'10,000 candidate seconds · 1,111 hold a punk · {consumed} already claimed',
+      batch_progress_label:'this batch',batch_found:'found',batch_all:'all batches',batch_of_9:'of 9',batch_opens:'opens',
+      mint_h3:'Got a',mint_h3_span:'MintCode?',
+      mint_sub:"— Paste the proof the hunter terminal handed you. We'll sign it and send the transaction.",
+      mint_wallet_label:'your wallet',mint_wallet_connected:'connected ↘',
+      mint_wallet_placeholder:'connect wallet first',
+      mint_code_label:'mintCode · 0x + 64 hex',mint_code_hint:'paste here ↘',
+      mint_btn:'mint this punk',mint_no_code:'No code yet?',mint_run_hunter:'run the hunter ↗',
+      terminal_label:'~ What you should be seeing in your terminal:',
+      terminal_dim1:'hunting batch 1 · range 1498176000–1498185999',
+      terminal_dim2:'…probing the oracle',terminal_ok:'✓ HIT — your mintCode:',
+      terminal_dim3:'copy it. paste it on the site.',terminal_dim4:'one shot — first on-chain wins.',
+      sec02_num:'02 · The rules of the hunt',sec02_title:'five',sec02_title_em:'steps,',sec02_title2:'one shot.',
+      sec02_kicker:'No allowlist. No bots that matter. Just terminals, timestamps, and whoever moves first.',
+      step1_h4:'A batch opens',step1_p:'9 batches. Batch 1 is open until all 1,111 punks are claimed. Batches 2–9 last 30 minutes each, with 10-minute gaps between them.',
+      step2_h4:'10,000 seconds, 1,111 winners',step2_p:'Every batch covers a 10,000-second slice of unix time. Exactly 1,111 of those seconds are valid — chosen deterministically, kept secret.',
+      step3_h4:'Hunt with the terminal',step3_p:'Install the <code>/cpunks-mint</code> skill for Claude Code. Type a timestamp from the active range. Hit means a punk is yours to claim.',
+      step4_h4:'Paste &amp; sign',step4_p:'The terminal hands you a <code>mintCode</code>. Drop it here, connect a wallet, sign. The contract verifies and mints. <b>0.001111 ETH</b>.',
+      step5_h4:'First on-chain wins',step5_p:"Two hunters can find the same second. The mintCode is one-shot — whoever's transaction confirms first claims the punk.",
+      install_h4:'Install the',install_h4_em:'skill.',
+      install_p:"Claude Code is Anthropic's free CLI. The skill is a few hundred bytes of markdown that teaches it the hunt protocol.",
+      install_01:'01 · pull the cpunks skill',install_02:'02 · run the hunter',
+      sec03_num:'03 · Recent mints',sec03_title:'who',sec03_title_em:'found',sec03_title2:'what, when.',
+      sec03_kicker:'Every successful mint, signed and on-chain, scrolling past in real time.',
+      feed_empty:'waiting for the first hunter…',feed_caption:'— Catch Your One-of-One',
+      sec04_num:"04 · What you're hunting",sec04_title:'ten',sec04_title_em:'thousand',sec04_title2:'faces.',
+      sec04_kicker:'Twenty from the catalog. each punk — drawn by hand, attributed by oracle.',
+      sec05_num:"05 · The questions you'll ask anyway",sec05_title:'what you',sec05_title_em:'want',sec05_title2:'to know.',
+      sec05_kicker:'Honest answers. Click to unfold.',
+      faq1_q:'Do I need to know how to code?',faq1_a:'No. Claude Code is an AI assistant — it guides you through everything. You install one CLI, install one skill, run one command. Then you just type timestamps and watch what happens.',
+      faq2_q:'What wallets work?',faq2_a:'Any EIP-1193 browser wallet — MetaMask, Rabby, Coinbase Wallet, Frame. Connect before clicking Mint. The site will switch you to Ethereum automatically.',
+      faq3_q:'How much does minting cost?',faq3_a:'0.001111 ETH per punk, plus Ethereum gas (negligible). The price is hard-coded in the contract and cannot be changed.',
+      faq4_q:'Is the contract verified?',faq4_a:'Yes. The contract is on Ethereum at <code style="font-family:\'JetBrains Mono\';color:#e07b48">0x9E46…f93</code>. The signer address and all on-chain logic are public. Inspect it on Etherscan via the footer link.',
+      faq5_q:'How do I know which timestamps to try?',faq5_a:'The active batch\'s epoch range is shown on this page (e.g. 1,498,176,000 – 1,498,185,999). Any integer in that range is a valid guess. 1,111 out of 10,000 are winners — the rest return "miss". Keep trying.',
+      faq6_q:'Two of us find the same second — then what?',faq6_a:"You each receive a different mintCode. Both are valid signatures, but the contract enforces single-use. Whoever's transaction confirms on-chain first claims the punk. The second tx reverts.",
+      faq7_q:'Can I claim more than one?',faq7_a:'Yes — up to 10 per wallet. Each mint needs its own valid mintCode, which means you have to find a fresh winning timestamp every time.',
+      faq8_q:'What happens after batch 9?',faq8_a:'The mint closes. Any unclaimed timestamps stay unclaimed forever. Total supply ends wherever the hunters left it — could be 1,111, could be less.',
+      footer_tagline:'Every second',footer_tagline_em:'has a face.',
+      footer_contract:'contract · etherscan',footer_skill:'skill',footer_copy:'CPUNKS · Ethereum Mainnet',
+      wallet_connect:'connect wallet',live_tag_active:'live now',live_tag_not_started:'not started',
+      nav_mint:'mint',nav_hunt:'how to hunt',nav_feed:'feed',nav_gallery:'gallery',nav_faq:'faq',
+      feed_claimed:'claimed',
+      batch_names:['one','two','three','four','five','six','seven','eight','nine'],
+      pct_claimed:'% claimed',
+    },
+    zh: {
+      eyebrow:'以太坊主网 · 链ID: 1',
+      h1:'猎取',h1_span:'时间戳',
+      strap_line1:'总计 86400 个时间戳',strap_line2:'仅限 9999 个punk',
+      strap_line3:'找到无人认领的瞬间——在链上申领它。',
+      lede:'一个批次开启。一万秒转瞬即逝。在这片时间中，恰好有<code>1111</code>个瞬间被赋予价值。在下一位猎人之前猜中一个，用钱包签名，punk就归你所有。',
+      cta_hunt:'开始狩猎',cta_rules:'查看规则',
+      ticker_minted:'已铸造',ticker_batch:'批次 · 进行中',ticker_price:'铸造价格',
+      ticker_not_started:'未开始',ticker_eth_mainnet:'ETH · 主网',
+      sec01_num:'01 · 窗口已开启',sec01_title:'批次',sec01_title_em:'之一',
+      sec01_kicker:'每个批次对应不同的unix时间段。punk就藏在这片时间的某处。',
+      batch_not_started:'未开始',batch_h3:'本次狩猎剩余时间',batch_h3_next:'下一批次开放于',batch_h3_soon:'即将开放铸造',batch_minted_out:'全部售罄',batch_minted_out_sub:'9,999枚 Claude Punks 已全部被认领。',
+      batch_open_until:'开放至售罄',batch_upcoming:'即将开启',batch_incoming:'批次即将开始',batch_mint_soon:'铸造即将开放',batch_sold_out:'已售罄',
+      batch_range_label:'时间戳范围',
+      batch_meta:'10,000个候选秒数 · 1,111个含punk · {consumed}个已被认领',
+      batch_progress_label:'本批次',batch_found:'已发现',batch_all:'所有批次',batch_of_9:'/ 9',batch_opens:'开启于',
+      mint_h3:'获得',mint_h3_span:'MintCode了吗？',
+      mint_sub:'——粘贴猎人终端给你的验证码。我们将签名并发送交易。',
+      mint_wallet_label:'你的钱包',mint_wallet_connected:'已连接 ↘',
+      mint_wallet_placeholder:'请先连接钱包',
+      mint_code_label:'mintCode · 0x + 64位十六进制',mint_code_hint:'粘贴在此 ↘',
+      mint_btn:'铸造这个punk',mint_no_code:'还没有验证码？',mint_run_hunter:'运行猎人程序 ↗',
+      terminal_label:'~ 你将在终端看到如下内容：',
+      terminal_dim1:'正在狩猎批次1 · 范围1498176000–1498185999',
+      terminal_dim2:'…正在探测预言机',terminal_ok:'✓ 命中 —— 你的mintCode：',
+      terminal_dim3:'复制它。粘贴到网站上。',terminal_dim4:'仅此一次——先上链者胜。',
+      sec02_num:'02 · 狩猎规则',sec02_title:'五个',sec02_title_em:'步骤，',sec02_title2:'一次机会。',
+      sec02_kicker:'没有白名单。没有有效的机器人。只有终端、时间戳和先发制人者。',
+      step1_h4:'批次开启',step1_p:'共9个批次。批次1将持续开放直到所有1,111个punk被认领。批次2–9每个持续30分钟，间隔10分钟。',
+      step2_h4:'10,000秒，1,111个赢家',step2_p:'每个批次覆盖10,000秒的unix时间。其中恰好1,111秒是有效的——由确定性算法选择并保密。',
+      step3_h4:'使用终端狩猎',step3_p:'为Claude Code安装<code>/cpunks-mint</code>技能。输入活动范围内的一个时间戳。命中意味着你可以认领一个punk。',
+      step4_h4:'粘贴并签名',step4_p:'终端会给你一个<code>mintCode</code>。在此粘贴，连接钱包并签名。合约将验证并铸造。费用<b>0.001111 ETH</b>。',
+      step5_h4:'先上链者胜',step5_p:'两名猎人可能找到同一秒。mintCode是一次性的——交易先确认者获得punk。',
+      install_h4:'安装',install_h4_em:'技能。',
+      install_p:'Claude Code是Anthropic的免费CLI。该技能是几百字节的markdown文档，教会它狩猎协议。',
+      install_01:'01 · 获取cpunks技能',install_02:'02 · 运行猎人程序',
+      sec03_num:'03 · 最近铸造',sec03_title:'谁',sec03_title_em:'发现了',sec03_title2:'什么，何时。',
+      sec03_kicker:'所有成功铸造记录，经过签名并上链，实时滚动展示。',
+      feed_empty:'等待第一位猎人…',feed_caption:'——捕获你的唯一',
+      sec04_num:'04 · 你的猎物',sec04_title:'一万',sec04_title_em:'张',sec04_title2:'面孔。',
+      sec04_kicker:'二十种来自目录。每张24×24像素——手工绘制，由预言机分配。',
+      sec05_num:'05 · 你可能想问的问题',sec05_title:'你想',sec05_title_em:'知道',sec05_title2:'的答案。',
+      sec05_kicker:'诚实解答。点击展开。',
+      faq1_q:'需要懂编程吗？',faq1_a:'不需要。Claude Code是AI助手——它会全程指导。你只需安装一个CLI，安装一个技能，运行一个命令。然后只需输入时间戳并观察结果。',
+      faq2_q:'支持哪些钱包？',faq2_a:'任何支持EIP-1193的浏览器钱包——MetaMask、Rabby、Coinbase Wallet、Frame。点击铸造前请先连接。网站会自动切换到以太坊网络。',
+      faq3_q:'铸造费用多少？',faq3_a:'每个punk 0.001111 ETH，外加以太坊gas费（可忽略）。价格在合约中硬编码且不可更改。',
+      faq4_q:'合约经过验证吗？',faq4_a:'是的。合约部署在以太坊网络<code style="font-family:\'JetBrains Mono\';color:#e07b48">0x9E46…f93</code>地址。签名地址及所有链上逻辑均公开。可通过页脚链接在Etherscan查看。',
+      faq5_q:'如何知道该尝试哪些时间戳？',faq5_a:'本页面会显示当前批次的时间戳范围（例如1,498,176,000 – 1,498,185,999）。该范围内任何整数都是有效猜测。10,000个中有1,111个是赢家——其余返回"未命中"。继续尝试。',
+      faq6_q:'两人找到同一秒怎么办？',faq6_a:'你们会收到不同的mintCode。两者都是有效签名，但合约强制单次使用。先确认的交易获得punk，第二笔交易将回滚。',
+      faq7_q:'可以认领多个吗？',faq7_a:'可以——每个钱包最多10个。每次铸造都需要新的有效mintCode，意味着你必须每次找到新的获胜时间戳。',
+      faq8_q:'批次9结束后会怎样？',faq8_a:'铸造关闭。所有未被认领的时间戳将永远保持未认领状态。最终总量取决于猎人们的成果——可能是1,111，也可能更少。',
+      footer_tagline:'每一秒',footer_tagline_em:'都有张脸。',
+      footer_contract:'合约 · etherscan',footer_skill:'技能',footer_copy:'CPUNKS · 以太坊主网',
+      wallet_connect:'连接钱包',live_tag_active:'进行中',live_tag_not_started:'未开始',
+      nav_mint:'铸造',nav_hunt:'如何狩猎',nav_feed:'动态',nav_gallery:'画廊',nav_faq:'常见问题',
+      feed_claimed:'已认领',
+      batch_names:['之一','之二','之三','之四','之五','之六','之七','之八','之九'],
+      pct_claimed:'% 已认领',
+    }
+  };
+
+  let lang = localStorage.getItem('cpunks_lang') || 'en';
+
+  function t(key){ return i18n[lang][key] ?? i18n.en[key] ?? key; }
+
+  function applyLang() {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.querySelectorAll('.lang-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.lang === lang);
+    });
+
+    // Helpers for setting innerHTML / textContent safely
+    const setText = (sel, key) => { const el = document.querySelector(sel); if(el) el.textContent = t(key); };
+    const setHtml = (sel, key) => { const el = document.querySelector(sel); if(el) el.innerHTML = t(key); };
+
+    // Eyebrow
+    setHtml('.eyebrow-text', 'eyebrow');
+
+    // Hero
+    const h1 = document.querySelector('h1.title');
+    if(h1){ h1.childNodes[0].textContent = t('h1') + '\n'; h1.querySelector('span').textContent = t('h1_span'); }
+    const strap = document.querySelector('.strap');
+    if(strap){
+      const nodes = strap.childNodes;
+      nodes[0].textContent = t('strap_line1');
+      const b = strap.querySelector('b');
+      if(b) b.innerHTML = '<em>'+( lang==='zh' ? '仅限' : 'Only' )+'</em> '+(lang==='zh'?'9999 个punk':'9999 punks');
+      strap.lastChild.textContent = ' '+t('strap_line3');
+    }
+    setHtml('.lede', 'lede');
+    const ctaHunt = document.querySelector('.hero-cta .btn.primary');
+    const ctaRules = document.querySelector('.hero-cta .btn:not(.primary)');
+    if(ctaHunt) ctaHunt.textContent = t('cta_hunt');
+    if(ctaRules) ctaRules.textContent = t('cta_rules');
+
+    // Ticker
+    const ticks = document.querySelectorAll('.tick');
+    if(ticks[0]) ticks[0].querySelector('.label').textContent = t('ticker_minted');
+    if(ticks[1]){
+      ticks[1].querySelector('.label').textContent = t('ticker_batch');
+      const sub1 = ticks[1].querySelector('.sub');
+      if(sub1 && (sub1.textContent === 'not started' || sub1.textContent === '未开始')) sub1.textContent = t('ticker_not_started');
+    }
+    if(ticks[2]){ ticks[2].querySelector('.label').textContent = t('ticker_price'); ticks[2].querySelector('.sub').textContent = t('ticker_eth_mainnet'); }
+    const batchLiveTag = document.querySelector('.batch-live-tag');
+    if(batchLiveTag && (batchLiveTag.textContent === 'not started' || batchLiveTag.textContent === '未开始')) batchLiveTag.textContent = t('batch_not_started');
+
+    // Section 01
+    const s1head = document.querySelector('#mint .section-head');
+    if(s1head){
+      s1head.querySelector('.section-num').textContent = t('sec01_num');
+      const st = s1head.querySelector('.section-title');
+      if(st){ st.childNodes[0].textContent = t('sec01_title')+' '; st.querySelector('em').textContent = t('sec01_title_em'); }
+      s1head.querySelector('.section-kicker').textContent = t('sec01_kicker');
+    }
+    setText('.batch-left h3', 'batch_h3');
+    const rangeLabel = document.querySelector('.range');
+    if(rangeLabel && rangeLabel.childNodes[0]) rangeLabel.childNodes[0].textContent = t('batch_range_label')+' ';
+
+    const plSpan = document.querySelector('.pl span:first-child');
+    if(plSpan) plSpan.textContent = t('batch_progress_label');
+    const pcountSpan = document.querySelector('.pcount span');
+    if(pcountSpan) pcountSpan.textContent = ' '+t('batch_found');
+    setText('.batches-label', 'batch_all');
+
+    // Mint form
+    const mintCard = document.querySelector('.mint-card');
+    if(mintCard){
+      const mh3 = mintCard.querySelector('h3');
+      if(mh3){ mh3.childNodes[0].textContent = t('mint_h3')+' '; mh3.querySelector('span').textContent = t('mint_h3_span'); }
+      mintCard.querySelector('.sub').textContent = t('mint_sub');
+      const lbls = mintCard.querySelectorAll('.lbl span:first-child');
+      if(lbls[0]) lbls[0].textContent = t('mint_wallet_label');
+      if(lbls[1]) lbls[1].textContent = t('mint_code_label');
+      const hints = mintCard.querySelectorAll('.lbl em');
+      if(hints[0]) hints[0].textContent = t('mint_code_hint');
+      const walletInput = mintCard.querySelectorAll('input')[0];
+      if(walletInput && !walletAddress) walletInput.placeholder = t('mint_wallet_placeholder');
+      const mintBtnEl = mintCard.querySelector('.btn.primary');
+      if(mintBtnEl){ mintBtnEl.childNodes[0].textContent = t('mint_btn')+' '; }
+      const helpEl = mintCard.querySelector('.help');
+      if(helpEl){ helpEl.childNodes[0].textContent = t('mint_no_code')+' '; helpEl.querySelector('a').textContent = t('mint_run_hunter'); }
+    }
+
+    // Terminal hint
+    setText('.hunt-hint .lbl-2', 'terminal_label');
+    const dims = document.querySelectorAll('.terminal .dim');
+    if(dims[0]) dims[0].textContent = '  '+t('terminal_dim1');
+    if(dims[1]) dims[1].textContent = '  '+t('terminal_dim2');
+    if(dims[2]) dims[2].textContent = '  '+t('terminal_dim3');
+    if(dims[3]) dims[3].textContent = '  '+t('terminal_dim4');
+    const okEl = document.querySelector('.terminal .ok');
+    if(okEl) okEl.textContent = '  '+t('terminal_ok');
+
+    // Section 02
+    const s2head = document.querySelector('#hunt .section-head');
+    if(s2head){
+      s2head.querySelector('.section-num').textContent = t('sec02_num');
+      const st = s2head.querySelector('.section-title');
+      if(st){ st.childNodes[0].textContent = t('sec02_title')+' '; st.querySelector('em').textContent = t('sec02_title_em'); const br = st.querySelector('br'); if(br){ const next = br.nextSibling; if(next && next.nodeType===3) next.textContent = t('sec02_title2'); } }
+      s2head.querySelector('.section-kicker').textContent = t('sec02_kicker');
+    }
+    const steps = document.querySelectorAll('.step');
+    [1,2,3,4,5].forEach((n,i) => {
+      if(!steps[i]) return;
+      steps[i].querySelector('h4').textContent = t('step'+n+'_h4');
+      steps[i].querySelector('p').innerHTML = t('step'+n+'_p');
+    });
+    const instNote = document.querySelector('.install-note');
+    if(instNote){
+      const ih4 = instNote.querySelector('h4');
+      if(ih4){ ih4.childNodes[0].textContent = t('install_h4')+' '; ih4.querySelector('em').textContent = t('install_h4_em'); }
+      instNote.querySelector('p').textContent = t('install_p');
+      const ixs = instNote.querySelectorAll('.ix');
+      if(ixs[0]) ixs[0].textContent = t('install_01');
+      if(ixs[1]) ixs[1].textContent = t('install_02');
+    }
+
+    // Section 03
+    const s3head = document.querySelector('#feed .section-head');
+    if(s3head){
+      s3head.querySelector('.section-num').textContent = t('sec03_num');
+      const st = s3head.querySelector('.section-title');
+      if(st){ st.childNodes[0].textContent = t('sec03_title')+' '; st.querySelector('em').textContent = t('sec03_title_em'); const br = st.querySelector('br'); if(br){ const next = br.nextSibling; if(next && next.nodeType===3) next.textContent = t('sec03_title2'); } }
+      s3head.querySelector('.section-kicker').textContent = t('sec03_kicker');
+    }
+    const feedEmpty = document.querySelector('.feed-empty');
+    if(feedEmpty) feedEmpty.textContent = t('feed_empty');
+    const feedCaption = document.querySelector('.feed-caption');
+    if(feedCaption) feedCaption.textContent = t('feed_caption');
+
+    // Section 04
+    const s4head = document.querySelector('#gallery .section-head');
+    if(s4head){
+      s4head.querySelector('.section-num').textContent = t('sec04_num');
+      const st = s4head.querySelector('.section-title');
+      if(st){ st.childNodes[0].textContent = t('sec04_title')+' '; st.querySelector('em').textContent = t('sec04_title_em'); const br = st.querySelector('br'); if(br){ const next = br.nextSibling; if(next && next.nodeType===3) next.textContent = t('sec04_title2'); } }
+      s4head.querySelector('.section-kicker').textContent = t('sec04_kicker');
+    }
+
+    // Section 05 / FAQ
+    const s5head = document.querySelector('#faq .section-head');
+    if(s5head){
+      s5head.querySelector('.section-num').textContent = t('sec05_num');
+      const st = s5head.querySelector('.section-title');
+      if(st){ st.childNodes[0].textContent = t('sec05_title')+' '; st.querySelector('em').textContent = t('sec05_title_em'); const br = st.querySelector('br'); if(br){ const next = br.nextSibling; if(next && next.nodeType===3) next.textContent = t('sec05_title2'); } }
+      s5head.querySelector('.section-kicker').textContent = t('sec05_kicker');
+    }
+    const qas = document.querySelectorAll('.qa');
+    [1,2,3,4,5,6,7,8].forEach((n,i) => {
+      if(!qas[i]) return;
+      qas[i].querySelector('.q').childNodes[0].textContent = t('faq'+n+'_q');
+      qas[i].querySelector('.a').innerHTML = t('faq'+n+'_a');
+    });
+
+    // Footer
+    const footer = document.querySelector('.footer');
+    if(footer){
+      const tl = footer.querySelector('.tagline');
+      if(tl){ tl.childNodes[0].textContent = t('footer_tagline')+' '; tl.querySelector('em').textContent = t('footer_tagline_em'); }
+      const links = footer.querySelectorAll('.links a');
+      if(links[0]) links[0].textContent = t('footer_contract');
+      if(links[1]) links[1].textContent = t('footer_skill');
+      footer.querySelector('.copy').textContent = t('footer_copy');
+    }
+
+    // Topbar nav
+    const navLinks = document.querySelectorAll('.topnav a');
+    if(navLinks[0]) navLinks[0].textContent = t('nav_mint');
+    if(navLinks[1]) navLinks[1].textContent = t('nav_hunt');
+    if(navLinks[2]) navLinks[2].textContent = t('nav_feed');
+    if(navLinks[3]) navLinks[3].textContent = t('nav_gallery');
+    if(navLinks[4]) navLinks[4].textContent = t('nav_faq');
+
+    // Wallet button
+    if(walletBtn && !walletAddress) walletBtn.textContent = t('wallet_connect');
+
+    // Timestamp roller
+    if(tsRollValue && tsRollValue.classList.contains('empty'))
+      tsRollValue.textContent = lang === 'zh' ? '— 生成时间戳' : '— roll a timestamp';
+    if(tsRollHint && (!schedule || !schedule.active))
+      tsRollHint.textContent = lang === 'zh' ? '从当前批次范围内随机生成时间戳' : 'random timestamp from the active batch range';
+    if(tsRollCopy) tsRollCopy.textContent = lang === 'zh' ? '复制' : 'copy';
+  }
+
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lang = btn.dataset.lang;
+      localStorage.setItem('cpunks_lang', lang);
+      applyLang();
+      if(schedule) renderSchedule();
+    });
+  });
+
+  // ── State ───────────────────────────────────────────────────────────────────
+  let walletAddress = null;
+  let schedule = null;
+  let feedLastBlock = 0;
+  let schedulePolling = false;
+  let statsPolling = false;
+  let feedPolling = false;
+  let isMinting = false;
+  let chainChangeReloadGuard = false;
+  const intervalIds = [];
+
+  // ── Helpers ─────────────────────────────────────────────────────────────────
+  function short(addr){ return addr ? addr.slice(0,6)+'…'+addr.slice(-4) : ''; }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function fmtMs(ms){
+    if(ms==null||ms<0) return '—';
+    const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60;
+    return h>0 ? `${pad(h)} : ${pad(m)} : ${pad(sec)}` : `${pad(m)} : ${pad(sec)}`;
+  }
+
+  // ── FAQ toggle ───────────────────────────────────────────────────────────────
+  document.querySelectorAll('.qa').forEach(qa => {
+    qa.setAttribute('aria-expanded', 'false');
+    qa.setAttribute('role', 'button');
+    qa.setAttribute('tabindex', '0');
+  });
+  const faqGrid = document.querySelector('.faq-grid');
+  if (faqGrid) {
+    const toggleQa = (qa) => {
+      const open = qa.classList.toggle('open');
+      qa.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    faqGrid.addEventListener('click', (e) => {
+      const qa = e.target.closest('.qa');
+      if (qa && faqGrid.contains(qa)) toggleQa(qa);
+    });
+    faqGrid.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const qa = e.target.closest('.qa');
+      if (qa && faqGrid.contains(qa)) { e.preventDefault(); toggleQa(qa); }
+    });
+  }
+
+  // ── Topbar shrink ────────────────────────────────────────────────────────────
+  const topbar = document.querySelector('.topbar');
+  window.addEventListener('scroll',()=>{
+    topbar.style.padding = window.scrollY>60 ? '2px 32px' : '6px 32px';
+    topbar.style.transition = 'padding .3s';
+  });
+
+  // ── Wallet ───────────────────────────────────────────────────────────────────
+  const walletBtn    = document.getElementById('wallet-btn');
+  const walletWrap   = document.getElementById('wallet-wrap');
+  const walletDropdown = document.getElementById('wallet-dropdown');
+  const walletAddrFull = document.getElementById('wallet-addr-full');
+  const walletSwitch = document.getElementById('wallet-switch');
+  const walletDisconnect = document.getElementById('wallet-disconnect');
+
+  let walletManuallyDisconnected = false;
+
+  // Toggle dropdown when connected, connect when not
+  walletBtn.addEventListener('click', () => {
+    if(walletAddress) walletWrap.classList.toggle('open');
+    else connectWallet(walletManuallyDisconnected);
+  });
+  // Close dropdown on outside click
+  document.addEventListener('click', e => {
+    if(!walletWrap.contains(e.target)) walletWrap.classList.remove('open');
+  });
+
+  walletSwitch.addEventListener('click', () => {
+    walletWrap.classList.remove('open');
+    connectWallet(true);
+  });
+  walletDisconnect.addEventListener('click', () => {
+    walletWrap.classList.remove('open');
+    walletManuallyDisconnected = true;
+    setWallet(null);
+  });
+
+  async function connectWallet(forceAccountPicker = false){
+    if(!window.ethereum) return showError('No wallet detected. Install MetaMask or Rabby.');
+    try {
+      if(forceAccountPicker){
+        try {
+          await window.ethereum.request({
+            method: 'wallet_requestPermissions',
+            params: [{ eth_accounts: {} }],
+          });
+        } catch(_){ /* wallet doesn't support requestPermissions (e.g. Rabby) — fall through */ }
+      }
+      const chainId = await window.ethereum.request({method:'eth_chainId'});
+      if(!isMainnet(chainId)){
+        await window.ethereum.request({
+          method:'wallet_switchEthereumChain',
+          params:[{chainId:'0x' + CHAIN_ID.toString(16)}],
+        });
+      }
+      const accounts = await window.ethereum.request({method:'eth_requestAccounts'});
+      walletManuallyDisconnected = false;
+      setWallet(accounts[0]);
+    } catch(e){ showError(e.message||String(e)); }
+  }
+
+  function setWallet(addr){
+    walletAddress = addr ? ethers.getAddress(addr) : null;
+    if(walletAddress){
+      walletBtn.textContent = short(walletAddress);
+      walletAddrFull.textContent = walletAddress;
+    } else {
+      walletBtn.textContent = lang === 'zh' ? t('wallet_connect') : 'connect wallet';
+      walletAddrFull.textContent = '';
+    }
+    const walletField = document.querySelector('.field input[readonly]');
+    if(walletField) walletField.value = walletAddress || '';
+  }
+
+  if(window.ethereum){
+    window.ethereum.request({method:'eth_accounts'}).then(a=>{ if(a[0]) setWallet(a[0]); }).catch(()=>{});
+    window.ethereum.on('accountsChanged', a=>{ setWallet(a[0]||null); walletWrap.classList.remove('open'); });
+    window.ethereum.on('chainChanged', (chainId) => {
+      if(isMainnet(chainId)){
+        chainChangeReloadGuard = false;
+        clearError();
+        loadSchedule();
+        loadStats();
+      } else {
+        if(chainChangeReloadGuard) return;
+        showError('Wrong network. Please switch to Ethereum Mainnet.');
+        chainChangeReloadGuard = true;
+        try { sessionStorage.setItem('cpunks_chain_reload', String(Date.now())); } catch {}
+      }
+    });
+  }
+
+  // ── Schedule polling ─────────────────────────────────────────────────────────
+  async function loadSchedule(){
+    if(schedulePolling) return;
+    schedulePolling = true;
+    try {
+      const r = await fetch(`${API}/schedule`);
+      schedule = await r.json();
+      renderSchedule();
+    } catch(e){ console.error('[schedule]',e); }
+    finally { schedulePolling = false; }
+  }
+
+  const els = {
+    bchips:        document.querySelectorAll('.bchip'),
+    ticks:         document.querySelectorAll('.tick'),
+    liveTag:       document.querySelector('.batch-live-tag'),
+    timerEl:       document.getElementById('timer'),
+    rangeEl:       document.querySelector('.batch-left .range'),
+    metaEl:        document.querySelector('.batch-left .meta'),
+    sectionTitle:  document.querySelector('#mint .section-title'),
+    pbar:          document.querySelector('.pbar > i'),
+    pcount:        document.querySelector('.pcount'),
+    pl:            document.querySelector('.pl'),
+    feedList:      document.querySelector('.feed-list'),
+    mintCta:       document.querySelector('.mint-cta'),
+  };
+
+  function renderSchedule(){
+    if(!schedule) return;
+    const active = schedule.windows?.find(w=>w.batch===schedule.activeBatch);
+    const next   = !active && schedule.windows?.find(w=>new Date(w.startIso)>new Date());
+
+    // batch chips
+    els.bchips.forEach((chip,i)=>{
+      const b = i+1;
+      chip.classList.remove('done','live');
+      const w = schedule.windows?.find(x=>x.batch===b);
+      const ended = w && w.endIso && new Date(w.endIso) < new Date();
+      const soldOutDone = w && w.soldOut && schedule.activeBatch !== b;
+      if(ended || soldOutDone) chip.classList.add('done');
+      if(b === schedule.activeBatch) chip.classList.add('live');
+    });
+
+    // ticker batch cell
+    const tickBatch = els.ticks[1];
+    if(tickBatch){
+      tickBatch.querySelector('.value').textContent = schedule.activeBatch ? `${schedule.activeBatch} ${t('batch_of_9')}` : `— ${t('batch_of_9')}`;
+      tickBatch.querySelector('.sub').textContent = schedule.activeBatch ? t('live_tag_active') : (next ? `${t('batch_opens')} ${new Date(next.startIso).toLocaleTimeString()}` : t('ticker_not_started'));
+    }
+
+    // batch panel
+    const liveTag = els.liveTag;
+    const timerEl = els.timerEl;
+    const rangeEl = els.rangeEl;
+    const metaEl  = els.metaEl;
+    const sectionTitle = els.sectionTitle;
+
+    if(active){
+      if(liveTag){
+        liveTag.replaceChildren();
+        const blink = document.createElement('span'); blink.className = 'blink';
+        liveTag.append(blink, ' LIVE');
+      }
+      if(rangeEl){
+        const a = document.createElement('b'); a.textContent = Number(active.tsRangeStart).toLocaleString();
+        const b = document.createElement('b'); b.textContent = Number(active.tsRangeEnd).toLocaleString();
+        rangeEl.replaceChildren(t('batch_range_label')+'  ', a, '  →  ', b);
+      }
+      if(metaEl)  metaEl.textContent = t('batch_meta').replace('{consumed}', Number(active.consumedCount));
+      if(sectionTitle){
+        const word = (i18n[lang].batch_names || i18n.en.batch_names)[Number(active.batch)-1] || '—';
+        const em = document.createElement('em'); em.textContent = word;
+        sectionTitle.replaceChildren('batch ', em);
+      }
+
+      // progress bar
+      const consumed = Number(active.consumedCount) || 0;
+      const pct = Math.min(100,(consumed/1111)*100);
+      if(els.pbar) els.pbar.style.width = pct+'%';
+      if(els.pcount){
+        const span = document.createElement('span'); span.textContent = t('batch_found');
+        els.pcount.replaceChildren(String(consumed)+' ', span);
+      }
+      if(els.pl){
+        const left = document.createElement('span'); left.textContent = t('batch_progress_label');
+        const right = document.createElement('span'); right.textContent = `${consumed} / 1,111`;
+        els.pl.replaceChildren(left, right);
+      }
+
+      // countdown — batch 1 is open-ended
+      if(active.batch===1 && !active.endIso){
+        if(timerEl) timerEl.textContent = t('batch_open_until');
+      }
+      // sold out before timer ends
+      const timerH3 = document.querySelector('.batch-left h3');
+      const isFinalBatch = active.batch === 9;
+      if(active.soldOut){
+        if(liveTag) liveTag.textContent = isFinalBatch ? t('batch_minted_out') : t('batch_sold_out');
+        if(timerEl) timerEl.textContent = 'SOLD OUT';
+        if(timerH3) timerH3.textContent = isFinalBatch ? t('batch_minted_out_sub') : t('batch_h3_next');
+        if(els.mintCta) els.mintCta.style.display = 'none';
+      } else {
+        if(els.mintCta) els.mintCta.style.display = '';
+        if(timerH3) timerH3.textContent = t('batch_h3');
+      }
+    } else if(next){
+      const timerH3 = document.querySelector('.batch-left h3');
+      if(timerH3) timerH3.textContent = t('batch_h3_next');
+      if(liveTag) liveTag.textContent = t('batch_upcoming');
+      if(timerEl) timerEl.textContent = t('batch_incoming');
+      if(metaEl) metaEl.textContent = '';
+      if(sectionTitle){
+        const word = (i18n[lang].batch_names || i18n.en.batch_names)[Number(next.batch)-1] || '—';
+        const em = document.createElement('em'); em.textContent = word;
+        sectionTitle.replaceChildren('batch ', em);
+      }
+    } else {
+      const allDone = schedule.windows?.length === 9 && schedule.windows.every(w => w.endIso && new Date(w.endIso) < new Date());
+      const timerH3 = document.querySelector('.batch-left h3');
+      if(allDone){
+        if(liveTag) liveTag.textContent = t('batch_minted_out');
+        if(timerEl) timerEl.textContent = 'SOLD OUT';
+        if(timerH3) timerH3.textContent = t('batch_minted_out_sub');
+        if(rangeEl) rangeEl.replaceChildren();
+        if(metaEl) metaEl.textContent = '';
+        if(els.mintCta) els.mintCta.style.display = 'none';
+        if(sectionTitle){
+          const em = document.createElement('em'); em.textContent = 'nine';
+          sectionTitle.replaceChildren('batch ', em);
+        }
+      } else {
+        if(liveTag) liveTag.textContent = t('batch_not_started');
+        if(timerEl) timerEl.textContent = t('batch_mint_soon');
+        if(rangeEl) rangeEl.replaceChildren();
+        if(metaEl) metaEl.textContent = '';
+      }
+    }
+  }
+
+  // ── Countdown timer ──────────────────────────────────────────────────────────
+  intervalIds.push(setInterval(()=>{
+    if(!schedule) return;
+    const active = schedule.windows?.find(w=>w.batch===schedule.activeBatch);
+    const nextW  = schedule.windows?.find(w=>new Date(w.startIso)>new Date());
+    const next   = !active && nextW;
+    const timerEl = document.getElementById('timer');
+    if(!timerEl) return;
+    if(active && active.soldOut){
+      timerEl.textContent = 'SOLD OUT';
+    } else if(active && active.endIso){
+      const rem = new Date(active.endIso)-Date.now();
+      timerEl.textContent = rem>0 ? fmtMs(rem) : '00 : 00 : 00';
+    } else if(next){
+      const rem = new Date(next.startIso)-Date.now();
+      timerEl.textContent = rem>0 ? fmtMs(rem) : '00 : 00 : 00';
+    }
+  },1000));
+
+  // ── Stats (totalMinted) ──────────────────────────────────────────────────────
+  async function loadStats(){
+    if(statsPolling) return;
+    statsPolling = true;
+    try {
+      const [minted, max] = await Promise.all([readContract.totalMinted(), readContract.maxSupply()]);
+      const m = Number(minted), mx = Number(max);
+      const tickMinted = els.ticks[0];
+      if(tickMinted){
+        const value = tickMinted.querySelector('.value');
+        if(value){
+          const copper = document.createElement('span'); copper.className = 'copper'; copper.textContent = String(m);
+          value.replaceChildren(copper, ' / ' + mx.toLocaleString());
+        }
+        tickMinted.querySelector('.sub').textContent = `${((m/mx)*100).toFixed(2)}${t('pct_claimed')}`;
+      }
+    } catch(e){ console.error('[stats]',e); }
+    finally { statsPolling = false; }
+  }
+
+  // ── Live feed ────────────────────────────────────────────────────────────────
+  async function pollFeed(){
+    if(feedPolling) return;
+    feedPolling = true;
+    try {
+      const latest = await readProvider.getBlockNumber();
+      if(feedLastBlock===0) feedLastBlock = Math.max(0, latest-5000);
+      if(latest<=feedLastBlock) return;
+      const logs = await readProvider.getLogs({
+        address: CONTRACT,
+        fromBlock: feedLastBlock+1,
+        toBlock: latest,
+        topics: [MINTED_TOPIC],
+      });
+      feedLastBlock = latest;
+      if(!logs.length) return;
+      const feedList = els.feedList;
+      if(!feedList) return;
+      // remove placeholder on first real mint
+      const placeholder = feedList.querySelector('.feed-empty');
+      if(placeholder) placeholder.remove();
+      [...logs].reverse().forEach(log=>{
+        const minterRaw = '0x'+log.topics[1].slice(26);
+        let minter;
+        try { minter = ethers.getAddress(minterRaw); }
+        catch { return; }
+        const tokenId = Number(BigInt(log.topics[2]));
+        if(!Number.isFinite(tokenId) || tokenId < 0 || tokenId > 9999) return;
+        const txHash = log.transactionHash;
+        if(typeof txHash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(txHash)) return;
+
+        const row = document.createElement('div');
+        row.className = 'feed-row';
+
+        const img = document.createElement('img');
+        img.className = 'punk-mini';
+        img.src = `/punks/${tokenId}.png`;
+        img.alt = '';
+        img.addEventListener('error', () => { img.style.display = 'none'; });
+
+        const who = document.createElement('div');
+        who.className = 'who';
+        const b = document.createElement('b'); b.textContent = short(minter);
+        who.append(b, ' '+t('feed_claimed'));
+
+        const id = document.createElement('div');
+        id.className = 'id';
+        id.textContent = '#' + tokenId;
+
+        const link = document.createElement('a');
+        link.className = 'when';
+        link.href = `${ETHERSCAN}/tx/${txHash}`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'view tx';
+
+        row.append(img, who, id, link);
+        feedList.insertBefore(row, feedList.firstChild);
+        while(feedList.children.length>8) feedList.removeChild(feedList.lastChild);
+      });
+    } catch(e){ console.error('[feed]',e); }
+    finally { feedPolling = false; }
+  }
+
+  // ── Mint form ────────────────────────────────────────────────────────────────
+  const mintBtn  = document.querySelector('.mint-cta .btn.primary');
+  const codeInput = document.querySelectorAll('.field input')[1];
+
+  // ── Timestamp roller ─────────────────────────────────────────────────────────
+  const tsRollBtn   = document.getElementById('ts-roll-btn');
+  const tsRollValue = document.getElementById('ts-roll-value');
+  const tsRollCopy  = document.getElementById('ts-roll-copy');
+  const tsRollHint  = document.getElementById('ts-roll-hint');
+
+  function rollTimestamp() {
+    const active = schedule && schedule.activeBatch
+      ? schedule.windows?.find(w => w.batch === schedule.activeBatch)
+      : null;
+    if(!active) {
+      tsRollValue.textContent = lang === 'zh' ? '暂无活跃批次' : 'no active batch';
+      tsRollValue.classList.add('empty');
+      tsRollCopy.classList.remove('visible');
+      return;
+    }
+    const { tsRangeStart, tsRangeEnd } = active;
+    const ts = Math.floor(Math.random() * (tsRangeEnd - tsRangeStart + 1)) + tsRangeStart;
+    tsRollValue.textContent = ts;
+    tsRollValue.classList.remove('empty');
+    tsRollCopy.classList.add('visible');
+    tsRollHint.textContent = lang === 'zh'
+      ? `范围 ${Number(tsRangeStart).toLocaleString()} – ${Number(tsRangeEnd).toLocaleString()}`
+      : `range ${Number(tsRangeStart).toLocaleString()} – ${Number(tsRangeEnd).toLocaleString()}`;
+  }
+
+  tsRollBtn?.addEventListener('click', rollTimestamp);
+
+  tsRollCopy?.addEventListener('click', () => {
+    const val = tsRollValue.textContent;
+    if(!val || tsRollValue.classList.contains('empty')) return;
+    navigator.clipboard.writeText(val).then(() => {
+      const prev = tsRollCopy.textContent;
+      tsRollCopy.textContent = lang === 'zh' ? '已复制' : 'copied!';
+      setTimeout(() => { tsRollCopy.textContent = prev; }, 1500);
+    });
+  });
+  if(mintBtn){
+    mintBtn.setAttribute('aria-label', 'Mint this punk');
+  }
+  const errorDiv  = (() => {
+    const d = document.createElement('div');
+    d.setAttribute('role', 'alert');
+    d.setAttribute('aria-live', 'polite');
+    d.style.cssText = 'color:#e07b48;font-size:13px;margin-top:12px;font-family:"JetBrains Mono"';
+    mintBtn?.parentNode?.insertBefore(d, mintBtn.nextSibling);
+    return d;
+  })();
+
+  const toastContainer = (() => {
+    const c = document.createElement('div');
+    c.setAttribute('role', 'status');
+    c.setAttribute('aria-live', 'polite');
+    c.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:360px;pointer-events:none;';
+    document.body.appendChild(c);
+    return c;
+  })();
+  function toast(msg, kind = 'error'){
+    const el = document.createElement('div');
+    el.textContent = String(msg);
+    const color = kind === 'success' ? '#7ab26a' : '#e07b48';
+    el.style.cssText = `background:#1a1410;border:1.5px solid ${color};color:${color};padding:12px 16px;font-family:"JetBrains Mono";font-size:13px;line-height:1.5;pointer-events:auto;`;
+    toastContainer.appendChild(el);
+    setTimeout(() => el.remove(), 6000);
+  }
+
+  function showError(msg){
+    if(errorDiv) errorDiv.textContent = msg;
+    toast(msg, 'error');
+  }
+  function clearError(){ if(errorDiv) errorDiv.textContent = ''; }
+
+  mintBtn?.addEventListener('click', signAndMint);
+
+  async function signAndMint(){
+    if(isMinting) return;
+    clearError();
+    const code = codeInput?.value?.trim();
+    if(!code || !/^0x[0-9a-fA-F]{64}$/.test(code)) return showError('Invalid mintCode — paste the 0x+64 hex code from the skill.');
+    if(!walletAddress) return showError('Connect your wallet first.');
+
+    isMinting = true;
+    mintBtn.disabled = true;
+    mintBtn.setAttribute('aria-busy', 'true');
+    mintBtn.textContent = '⏳ Getting signature…';
+
+    let signature, priceWei;
+    try {
+      const res = await fetch(`${API}/sign-mint-code`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({mintCode:code, wallet:walletAddress}),
+      });
+      const json = await res.json().catch(()=>({}));
+      if(!res.ok||!json.ok){
+        const msg = json.error==='wallet_mismatch'
+          ? 'Use the wallet you provided to the agent'
+          : json.error||`HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      signature = json.signature;
+      priceWei  = json.priceWei;
+    } catch(e){
+      showError(`Signature failed: ${e.message}`);
+      mintBtn.textContent = 'mint this punk →';
+      mintBtn.disabled = false;
+      mintBtn.removeAttribute('aria-busy');
+      isMinting = false;
+      return;
+    }
+
+    mintBtn.textContent = '⏳ Waiting for wallet…';
+    try {
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      const network = await provider.getNetwork();
+      if(BigInt(network.chainId) !== CHAIN_ID){
+        throw new Error('Wrong network. Please switch to Ethereum Mainnet.');
+      }
+      const signer   = await provider.getSigner();
+      const contract = new ethers.Contract(CONTRACT, ABI, signer);
+      const tx = await contract.mint(code, signature, {value: BigInt(priceWei)});
+      mintBtn.textContent = '⏳ Confirming…';
+      const receipt = await tx.wait();
+
+      let tokenId = null;
+      for(const log of receipt.logs){
+        if(log.topics[0]===MINTED_TOPIC){ tokenId = Number(BigInt(log.topics[2])); break; }
+      }
+
+      showSuccess(receipt.hash, tokenId);
+      codeInput.value = '';
+    } catch(e){
+      const name = e.errorName||'';
+      if(name==='MintCodeAlreadyUsed'||e.message?.includes('MintCodeAlreadyUsed'))
+        showError('This mint code has already been used. Get a new one from the skill.');
+      else if(name==='InvalidSignature') showError('Invalid signature.');
+      else if(name==='SoldOut')          showError('Sold out!');
+      else if(name==='MaxPerWalletReached') showError('Max 10 NFTs per wallet reached.');
+      else showError(e.shortMessage||e.reason||e.message||String(e));
+    } finally {
+      mintBtn.textContent = 'mint this punk →';
+      mintBtn.disabled = false;
+      mintBtn.removeAttribute('aria-busy');
+      isMinting = false;
+    }
+  }
+
+  function showSuccess(txHash, tokenId){
+    if(typeof txHash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(txHash)) return;
+    const safeTokenId = (typeof tokenId === 'number' && Number.isFinite(tokenId) && tokenId >= 0) ? tokenId : null;
+    const tweetText = lang === 'zh' ? TWEET_TEXT_ZH(safeTokenId) : TWEET_TEXT_EN(safeTokenId);
+    const tweetUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(tweetText);
+
+    const overlay = document.createElement('div');
+    overlay.className = 'mint-modal-overlay';
+    const modal = document.createElement('div');
+    modal.className = 'mint-modal';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'mint-modal-close';
+    closeBtn.textContent = '×';
+    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.addEventListener('click', () => overlay.remove());
+    overlay.addEventListener('click', (e) => { if(e.target === overlay) overlay.remove(); });
+
+    const title = document.createElement('div');
+    title.className = 'mint-modal-title';
+    title.textContent = lang === 'zh' ? '铸造成功！' : 'Minted!';
+
+    const punkImg = document.createElement('img');
+    punkImg.className = 'mint-modal-img loading';
+    if (safeTokenId !== null) {
+      punkImg.src = `/punks/${safeTokenId}.png`;
+      punkImg.alt = `CPUNK #${safeTokenId}`;
+      punkImg.onload = () => punkImg.classList.remove('loading');
+      punkImg.onerror = () => { punkImg.style.display = 'none'; };
+    } else {
+      punkImg.style.display = 'none';
+    }
+
+    const sub = document.createElement('div');
+    sub.className = 'mint-modal-punk';
+    sub.textContent = safeTokenId !== null
+      ? (lang === 'zh' ? 'CPUNK #' + safeTokenId + ' — 属于你了' : 'CPUNK #' + safeTokenId + ' is yours')
+      : (lang === 'zh' ? '你的punk已上链' : 'Your punk is on-chain');
+
+    const shareBtn = document.createElement('a');
+    shareBtn.className = 'mint-modal-share';
+    shareBtn.href = tweetUrl;
+    shareBtn.target = '_blank';
+    shareBtn.rel = 'noopener noreferrer';
+    shareBtn.textContent = lang === 'zh' ? '𝕏  分享到 X' : '𝕏  Share on X';
+
+    const etherscanLink = document.createElement('a');
+    etherscanLink.className = 'mint-modal-etherscan';
+    etherscanLink.href = ETHERSCAN + '/tx/' + txHash;
+    etherscanLink.target = '_blank';
+    etherscanLink.rel = 'noopener noreferrer';
+    etherscanLink.textContent = 'View on Etherscan ↗';
+
+    modal.append(closeBtn, title, punkImg, sub, shareBtn, etherscanLink);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    loadStats();
+    pollFeed();
+  }
+
+  // ── Copy buttons ─────────────────────────────────────────────────────────────
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      navigator.clipboard.writeText(btn.dataset.copy).then(() => {
+        btn.textContent = 'copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 2000);
+      });
+    });
+  });
+
+  // ── Init ─────────────────────────────────────────────────────────────────────
+  applyLang();
+  loadSchedule();
+  loadStats();
+  pollFeed();
+  intervalIds.push(setInterval(loadSchedule, 30000));
+  intervalIds.push(setInterval(loadStats,    15000));
+  intervalIds.push(setInterval(pollFeed,     12000));
+
+  window.addEventListener('beforeunload', () => {
+    intervalIds.forEach(clearInterval);
+    intervalIds.length = 0;
+  });
+</script>
+</body>
+</html>

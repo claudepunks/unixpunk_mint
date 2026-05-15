@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404 — CPUNKS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Caveat+Brush&family=JetBrains+Mono:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<style>
+  :root{
+    --paper:#0a0908;
+    --paper-2:#13110f;
+    --ink:#c25a2a;
+    --ink-bright:#e07b48;
+    --ink-deep:#8a3915;
+    --cream:#d6c4a8;
+    --cream-dim:#8b7d65;
+    --line:#3a2a20;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    background:var(--paper);color:var(--cream);
+    font-family:"Special Elite",ui-monospace,monospace;
+    font-size:16px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(194,90,42,.05), transparent 60%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.77 0 0 0 0 0.66 0 0 0 0.18 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    mix-blend-mode:overlay;opacity:.55;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:2;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.7) 100%);
+  }
+
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 32px;border-bottom:1px solid var(--line);
+    position:relative;z-index:10;background:var(--paper);
+  }
+  .brand{
+    font-family:"Caveat Brush",cursive;font-size:34px;
+    color:var(--ink);letter-spacing:.02em;line-height:1;
+    text-decoration:none;
+  }
+  .brand:hover{color:var(--ink-bright)}
+
+  .wrap{
+    position:relative;z-index:3;
+    min-height:calc(100vh - 57px);
+    display:flex;align-items:center;justify-content:center;
+    padding:40px 24px;
+  }
+
+  .card{
+    max-width:560px;width:100%;
+    padding:56px 48px;
+    position:relative;
+    text-align:center;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;
+    border:1.5px solid var(--line);
+    pointer-events:none;
+  }
+
+  .punk-wrap{
+    width:96px;height:96px;margin:0 auto 32px;
+    image-rendering:pixelated;
+    position:relative;
+  }
+  .punk-wrap img{
+    width:100%;height:100%;
+    image-rendering:pixelated;
+    filter:sepia(.4) hue-rotate(-12deg) saturate(1.4) brightness(.9) contrast(1.15);
+  }
+
+  .code{
+    font-family:"Caveat Brush",cursive;
+    font-size:120px;line-height:.85;
+    color:var(--ink);
+    letter-spacing:-.02em;
+    display:block;
+    margin-bottom:16px;
+  }
+
+  .title{
+    font-family:"Cormorant Garamond",serif;
+    font-style:italic;
+    font-size:24px;
+    color:var(--cream);
+    margin-bottom:12px;
+  }
+
+  .sub{
+    font-size:14px;color:var(--cream-dim);
+    line-height:1.7;margin-bottom:40px;
+  }
+
+  .hint{
+    font-family:"JetBrains Mono";
+    font-size:12px;color:var(--ink);
+    letter-spacing:.18em;text-transform:uppercase;
+    margin-bottom:24px;opacity:.7;
+  }
+
+  .btn{
+    font-family:"Special Elite";font-size:14px;
+    letter-spacing:.16em;text-transform:uppercase;
+    padding:14px 36px;cursor:pointer;
+    position:relative;border:none;background:var(--ink);
+    color:#fff;display:inline-block;
+    text-decoration:none;
+    transition:background .2s;
+  }
+  .btn:hover{background:var(--ink-bright);color:#fff}
+
+  .scribble{
+    font-family:"Caveat Brush",cursive;
+    font-size:18px;color:var(--ink-deep);
+    margin-top:32px;
+    transform:rotate(-1.5deg);
+    display:inline-block;
+  }
+
+  @media(max-width:600px){
+    .topbar{padding:6px 16px}
+    .brand{font-size:26px}
+    .card{padding:36px 24px}
+    .code{font-size:88px}
+    .punk-wrap{width:72px;height:72px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="/" class="brand">CPUNKS</a>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <div class="punk-wrap">
+      <img src="/images/punk_1589_nobg.png" alt="punk #1589">
+    </div>
+
+    <span class="code">404</span>
+
+    <p class="title">This second doesn't exist.</p>
+    <p class="sub">The timestamp you're looking for isn't here.<br>Maybe it was already claimed. Maybe it never was.</p>
+
+    <p class="hint">~ wrong epoch</p>
+
+    <a href="/" class="btn">Back to the hunt ↗</a>
+
+    <p class="scribble">try a different second</p>
+  </div>
+</div>
+
+</body>
+</html>
